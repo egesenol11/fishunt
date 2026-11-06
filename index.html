@@ -1,53 +1,78 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-    <title>Gün Batımı Oltası</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-    <!-- CSS dosyasını bağlıyoruz -->
-    <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#1a1626">
+  <meta name="description" content="Gün Batımı Oltası: sakin, pikselli bir balık tutma oyunu. Haritalar, boss balıklar, ağ, avatar ve görevler.">
+  <title>Gün Batımı Oltası</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div id="app">
-        <div id="top">
-            <div id="lv">
-                <div class="r1"><span id="lvt">Sv 1</span><div id="xpb"><i id="xpf"></i></div></div>
-                <div id="money">🪙 0</div>
-            </div>
-            <div id="tb">
-                <button id="shop" aria-label="Dükkan">🛒</button>
-                <button id="colb" class="alt" aria-label="Koleksiyon">🐟</button>
-                <button id="menu" class="alt" aria-label="Ayarlar">☰</button>
-            </div>
+  <div id="app">
+    <div id="top">
+      <div id="lv">
+        <div class="r1">
+          <span id="lvt">Sv 1</span>
+          <div id="xpb"><i id="xpf"></i></div>
         </div>
-        <div id="cw">
-            <canvas id="c" aria-label="Olta oyunu"></canvas>
-            <div id="hint"></div>
-            <div id="msg"></div>
-            <div id="choice">
-                <button id="sell"></button>
-                <button id="rel" class="alt"></button>
-            </div>
-        </div>
-        <div id="ctl">
-            <div id="sl">
-                <b style="top:5px">sert</b>
-                <div id="fill"></div>
-                <div id="thumb"><span id="sn">3</span></div>
-                <b style="bottom:5px">yumuşak</b>
-            </div>
-            <div id="reel">AT</div>
-        </div>
+        <div id="money">🪙 0</div>
+      </div>
+      <div id="tb">
+        <button id="shop" aria-label="Dükkan"><canvas width="12" height="12"></canvas></button>
+        <button id="colb" aria-label="Koleksiyon"><canvas width="12" height="12"></canvas></button>
+        <button id="menu" aria-label="Ayarlar"><canvas width="12" height="12"></canvas></button>
+      </div>
     </div>
 
-    <div class="ov" id="shopP"><div id="shopC"></div></div>
-    <div class="ov" id="colP"><div id="colC"></div></div>
-    <div class="ov" id="setP"><div id="setC"></div></div>
+    <div id="mid">
+      <button id="mapb" class="alt">HARİTA</button>
+      <button id="qb" class="alt">GÖREVLER</button>
+      <button id="nb" class="alt">AĞ</button>
+      <button id="avb" class="alt">AVATAR</button>
+    </div>
 
-    <!-- JavaScript dosyasını bağlıyoruz -->
-    <script src="script.js"></script>
+    <div id="cw">
+      <canvas id="c" aria-label="Olta oyunu"></canvas>
+      <div id="hint"></div>
+      <div id="msg"></div>
+      <div id="tut">
+        <div id="tutt"></div>
+        <button id="tuts" class="alt">ATLA</button>
+      </div>
+      <div id="choice">
+        <button id="sell"></button>
+        <button id="rel" class="alt"></button>
+      </div>
+    </div>
+
+    <div id="ctl">
+      <div id="sl">
+        <b style="top:5px">sert</b>
+        <div id="fill"></div>
+        <div id="thumb"><span id="sn">3</span></div>
+        <b style="bottom:5px">yumuşak</b>
+      </div>
+      <div id="reel">AT</div>
+    </div>
+  </div>
+
+  <!-- Modal Paneller -->
+  <div class="ov" id="shopP"><div id="shopC"></div></div>
+  <div class="ov" id="colP"><div id="colC"></div></div>
+  <div class="ov" id="setP"><div id="setC"></div></div>
+  <div class="ov" id="mapP"><div id="mapC"></div></div>
+  <div class="ov" id="qP"><div id="qC"></div></div>
+  <div class="ov" id="netP"><div id="netC"></div></div>
+  <div class="ov" id="avP"><div id="avC"></div></div>
+  
+  <div id="pop"></div>
+
+  <script src="script.js"></script>
 </body>
 </html>

@@ -1498,13 +1498,19 @@ async function acReset(){
   const em=acEmail.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){pop('Önce e-postanı yaz');return}
   try{const f=await fbInit();await f.AU.sendPasswordResetEmail(f.auth,em,{url:ACT_URL});pop('Şifre sıfırlama bağlantısı gönderildi')}catch(e){acErr(e)}
 }
-async function acVerifyCheck(){
+let acChk=false;
+async function acVerifyCheck(silent){
+  if(acChk||!FB||!FB.auth.currentUser)return;acChk=true;
   try{
     const u=FB.auth.currentUser;await u.reload();
     if(u.emailVerified){await u.getIdToken(true);acUser=FB.auth.currentUser;lsx('fh-acc','1');acView='in';refreshAcc();cloudSync().catch(acErr);pop('E-posta doğrulandı')}
-    else pop('Henüz doğrulanmamış')
-  }catch(e){acErr(e)}
+    else if(!silent)pop('Henüz doğrulanmamış')
+  }catch(e){if(!silent)acErr(e)}
+  acChk=false;
 }
+// Doğrulama ekranındayken kullanıcı bağlantıya tıklayıp geri dönünce otomatik devam et
+setInterval(()=>{if(acView=='verify'&&!document.hidden&&setP.classList.contains('on'))acVerifyCheck(true)},4000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&acView=='verify')acVerifyCheck(true)});
 async function acResend(){try{await FB.AU.sendEmailVerification(FB.auth.currentUser,{url:ACT_URL});pop('Bağlantı tekrar gönderildi')}catch(e){acErr(e)}}
 async function acDelete(){
   acBusy=true;refreshAcc();
@@ -1535,7 +1541,7 @@ function renderAcc(){
       +(acMode=='in'?b('arp','ŞİFREMİ UNUTTUM',1):'')+b('ab','GERİ',1);
   }else if(acView=='verify'){
     const u=acUser;
-    h+=card('E-postanı doğrula','<b>'+esc(u&&u.email)+'</b> adresine bir bağlantı gönderdik. Bağlantıya tıkla, sonra buraya dönüp aşağıdaki düğmeye bas. Spam klasörüne de bak.')+b('avd','DOĞRULADIM')+b('avs','BAĞLANTIYI TEKRAR GÖNDER',1)+b('aso','ÇIKIŞ YAP',1)+b('ab2','GERİ',1);
+    h+=card('E-postanı doğrula','<b>'+esc(u&&u.email)+'</b> adresine bir bağlantı gönderdik. Bağlantıya tıkla, sonra oyuna dön; kendiliğinden devam eder. Olmazsa aşağıdaki düğmeye bas. Spam klasörüne de bak.')+b('avd','DOĞRULADIM')+b('avs','BAĞLANTIYI TEKRAR GÖNDER',1)+b('aso','ÇIKIŞ YAP',1)+b('ab2','GERİ',1);
   }else if(acView=='in'){
     const u=acUser;
     h+=card('Giriş yapıldı','<b>'+esc(u&&u.email)+'</b>')
@@ -1557,7 +1563,7 @@ function renderAcc(){
   on('ag',()=>acGoogle());on('ae',()=>{acView='email';acMode='in';renderSet();fbInit().catch(()=>{})});
   on('amt',()=>{acMode=acMode=='up'?'in':'up';renderSet()});
   on('aok',()=>acEmailGo());on('arp',()=>acReset());
-  on('avd',()=>acVerifyCheck());on('avs',()=>acResend());on('aso',()=>acSignOut());
+  on('avd',()=>acVerifyCheck(false));on('avs',()=>acResend());on('aso',()=>acSignOut());
   on('asv',async()=>{try{await acPush(true);pop('Kaydedildi')}catch(e){acErr(e)};refreshAcc()});
   on('adl',()=>{acView='delete';renderSet()});on('adn',go);
   on('adc',()=>acDelete());

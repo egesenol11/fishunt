@@ -1,0 +1,30 @@
+# Fishunt – Android Studio projesi
+
+Oyun (HTML/JS) bir WebView içinde çevrimdışı çalışır. Kayıtlar WebView localStorage'ında tutulur.
+
+## Çalıştırma
+1. Android Studio'yu (güncel kararlı sürüm) aç → **Open** → bu klasörü seç.
+2. Gradle Sync'i bekle (gradle-wrapper.jar yoksa Studio kendi Gradle'ını kullanır / otomatik indirir).
+3. Telefon veya emülatör seç → ▶ Run.
+
+## Yazı tipi (önerilir)
+`app/src/main/assets/fonts/PressStart2P-Regular.ttf` dosyasını ekle (Google Fonts, OFL lisanslı, ücretsiz).
+Yoksa oyun sistem monospace yazı tipiyle açılır.
+
+## Play Store'a hazırlık
+- `applicationId` (app/build.gradle.kts) kalıcıdır; yüklemeden önce son halini ver.
+- Build → Generate Signed App Bundle (.aab). Anahtar dosyanı (keystore) yedekle!
+- targetSdk 36: Google Play'in 31 Ağustos 2026 sonrası şartı.
+- Kişisel hesaplarda üretime çıkmadan önce 12 test kullanıcısı ile 14 günlük kapalı test gerekir.
+- Gizlilik politikası linki ve içerik derecelendirme formu gerekir.
+
+## Notlar
+- Oyunun kendisini düzenlemek için: `app/src/main/assets/index.html`
+- Sıralama tablosu uygulamada kapalıdır (kendi sunucun olunca bağlanır).
+
+## Reklam (AdMob bağlı, test kimlikleriyle)
+Günlük sandıktaki "REKLAM İZLE" AdMob ödüllü reklam gösterir; reklam bitince ödül verilir. Reklam yüklenemediyse (internet yok, doldurulamadı) ödül direkt verilir.
+Şu an Google'ın TEST kimlikleri kullanılıyor. Yayından önce değiştir:
+- `AndroidManifest.xml` -> `com.google.android.gms.ads.APPLICATION_ID` (AdMob uygulama kimliği)
+- `MainActivity.kt` -> `adUnit` (ödüllü reklam birimi kimliği)
+Play Console'da "Reklam kimliği" ve Veri güvenliği formunu reklam kullandığına göre doldur.

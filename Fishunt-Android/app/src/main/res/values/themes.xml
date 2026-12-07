@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.Fishunt" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#1A1626</item>
+        <item name="android:statusBarColor">#1A1626</item>
+        <item name="android:navigationBarColor">#1A1626</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>

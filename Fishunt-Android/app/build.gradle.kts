@@ -4,6 +4,16 @@ plugins {
 }
 
 android {
+    // Sabit debug imzası: Firebase/Google girişi için SHA-1 parmak izi her derlemede aynı kalsın
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     namespace = "com.fishunt.game"
     compileSdk = 36
 

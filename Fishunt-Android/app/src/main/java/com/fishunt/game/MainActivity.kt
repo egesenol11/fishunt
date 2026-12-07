@@ -26,6 +26,16 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import java.io.File
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.NoCredentialException
+import androidx.lifecycle.lifecycleScope
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.launch
+import org.json.JSONObject
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -38,6 +48,13 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var web: WebView
     private var rewarded: RewardedAd? = null
+
+    // Firebase > Authentication > Google sağlayıcısındaki Web client ID
+    private val webClientId = "687496703283-e8lpjva5f9c9t21acq8n5k1vsp0627r4.apps.googleusercontent.com"
+
+    private fun gsi(token: String, err: String) {
+        web.evaluateJavascript("window.__gsi&&window.__gsi(${JSONObject.quote(token)},${JSONObject.quote(err)})", null)
+    }
     private var loadingAd = false
 
     // YAYIN ÖNCESİ: bunu kendi AdMob ödüllü reklam birimi kimliğinle değiştir (şu an Google'ın TEST kimliği).
@@ -154,6 +171,34 @@ class MainActivity : AppCompatActivity() {
                     startActivity(Intent.createChooser(i, null))
                 }
             } catch (e: Exception) { /* paylaşım başarısızsa sessizce geç */ }
+        }
+
+        // Google ile giriş: WebView içinde Google girişi engelli olduğu için yerel Credential Manager kullanılır.
+        @JavascriptInterface
+        fun googleSignIn() {
+            runOnUiThread {
+                val cm = CredentialManager.create(this@MainActivity)
+                val opt = GetGoogleIdOption.Builder()
+                    .setFilterByAuthorizedAccounts(false)
+                    .setServerClientId(webClientId)
+                    .setAutoSelectEnabled(false)
+                    .build()
+                val req = GetCredentialRequest.Builder().addCredentialOption(opt).build()
+                lifecycleScope.launch {
+                    try {
+                        val c = cm.getCredential(this@MainActivity, req).credential
+                        if (c is CustomCredential && c.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                            gsi(GoogleIdTokenCredential.createFrom(c.data).idToken, "")
+                        } else gsi("", "fail")
+                    } catch (e: GetCredentialCancellationException) {
+                        gsi("", "cancel")
+                    } catch (e: NoCredentialException) {
+                        gsi("", "nogoogle")
+                    } catch (e: Exception) {
+                        gsi("", "fail")
+                    }
+                }
+            }
         }
 
         // Reklam hazır değilse (internet yok, doldurulamadı) ödül direkt verilir.

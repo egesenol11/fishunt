@@ -126,6 +126,10 @@ html.br #ctl{height:140px}
 html.br #sl{height:122px;width:56px}
 html.br #choice{top:52%;gap:6px;width:min(86%,260px)}
 html.br #choice button{font-size:8px;padding:6px 4px;min-height:36px;line-height:1.6}
+
+input.ai{width:100%;box-sizing:border-box;padding:10px;font:inherit;font-size:10px;background:#1f1833;color:var(--ink);border:3px solid var(--edge);border-radius:0;margin-bottom:8px;-webkit-user-select:text;user-select:text;outline:none}
+input.ai:focus{border-color:var(--acc)}
+button.acb:disabled{opacity:.55}
 </style>
 </head>
 <body>
@@ -211,7 +215,7 @@ if(!S.own)S.own={};['rod','reel','line','bait'].forEach(k=>{S.own[k]=Math.max(S.
 S.mapMax=Math.min(4,S.mapMax||0);if((S.map||0)>S.mapMax)S.map=S.mapMax;S.map=S.map||0;
 if(Array.isArray(S.mm)){S.m=S.mm.reduce((a,b)=>a+(b||0),0)}S.mm=null;if(!Array.isArray(S.bb))S.bb=[0,0,0,0,0];
 if(S.tut==null)S.tut=(S.lvl>1||Object.keys(S.rec||{}).length||S.stat.c)?5:0;
-function save(){try{S.seen=Date.now();localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){if(noSave)return;try{S.seen=Date.now();localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const VOLM=[.4,.7,1];
 let ac;function tone(f,d,ty,g){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),n=ac.createGain();o.type=ty;o.frequency.value=f;n.gain.value=g*VOLM[(S.set&&S.set.vol!=null)?S.set.vol:2];n.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(n);n.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 function beep(f,d,ty){if(S.set.snd)tone(f,d,ty||'square',.04)}
@@ -1393,6 +1397,183 @@ shopC.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
 function wkClaimable(){wkSync();return S.wk.c<3&&S.wk.kg>=wkThr(S.wk.i,S.wk.c)}
 let livConf=false,livCT=0;
 
+
+// ---- HESAP (Firebase): misafir / e-posta (doğrulamalı) / Google; bulut kaydı
+const FBC={apiKey:"AIzaSyAFJpCGsWO9IGRvO6fi8VILDNTHMPPtFcI",authDomain:"fishunt-96e20.firebaseapp.com",projectId:"fishunt-96e20",storageBucket:"fishunt-96e20.firebasestorage.app",messagingSenderId:"687496703283",appId:"1:687496703283:web:ec703a9742db173edd6246"};
+const FBU='https://www.gstatic.com/firebasejs/11.10.0/',ACT_URL='https://egesenol11.github.io/fishunt/';
+let FB=null,fbP=null,acUser=null,acView='',acMode='in',acBusy=false,acReady=false,acConf=null,acConfOk=false,acDelOk=false,acEmail='',acPw='',acLast=0,acLastH='',noSave=false;
+function lsx(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
+function hsh(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return String(h>>>0)}
+function norm(o){return JSON.stringify(o,(k,v)=>k==='seen'?undefined:v)}
+function acOk(u){return!!(u&&u.emailVerified)}
+function fbInit(){
+  if(fbP)return fbP;
+  fbP=(async()=>{
+    const [A,AU,FS]=await Promise.all([import(FBU+'firebase-app.js'),import(FBU+'firebase-auth.js'),import(FBU+'firebase-firestore.js')]);
+    const app=A.initializeApp(FBC),auth=AU.getAuth(app),db=FS.initializeFirestore(app,{experimentalAutoDetectLongPolling:true});
+    FB={AU,FS,auth,db};
+    AU.onAuthStateChanged(auth,acState);
+    return FB;
+  })().catch(e=>{fbP=null;throw e});
+  return fbP;
+}
+function acState(u){
+  acUser=u;
+  if(u){
+    lsx('fh-acc','1');lsx('fh-em',u.email||'');
+    if(acOk(u)){if(acView=='menu'||acView=='email'||acView=='verify')acView='in';cloudSync().catch(acErr)}
+    else if(acView=='menu'||acView=='email')acView='verify';
+  }
+  refreshAcc();
+}
+function refreshAcc(){if(setP.classList.contains('on'))renderSet()}
+function acErr(e){
+  acBusy=false;const c=(e&&e.code)||'';console.warn('hesap',c,e&&e.message);
+  const M={'auth/invalid-credential':'E-posta veya şifre hatalı','auth/wrong-password':'E-posta veya şifre hatalı','auth/user-not-found':'E-posta veya şifre hatalı','auth/email-already-in-use':'Bu e-posta zaten kayıtlı, giriş yap','auth/weak-password':'Şifre çok zayıf (en az 8 karakter)','auth/invalid-email':'E-posta adresi geçersiz','auth/too-many-requests':'Çok fazla deneme, biraz bekle','auth/network-request-failed':'İnternet bağlantısı yok','auth/popup-closed-by-user':'Giriş iptal edildi','auth/cancelled-popup-request':'Giriş iptal edildi','auth/popup-blocked':'Açılır pencere engellendi','auth/requires-recent-login':'Güvenlik için çıkış yapıp tekrar giriş yap, sonra dene','permission-denied':'Bu işlem için yetki yok (e-postanı doğruladın mı?)','unavailable':'Sunucuya ulaşılamadı'};
+  pop(M[c]||(/import|fetch|Failed|network/i.test((e&&e.message)||'')?'Servise ulaşılamadı, internetini kontrol et':'Bir hata oluştu, tekrar dene'));refreshAcc();
+}
+async function acPush(force){
+  if(!FB||!acUser||!acOk(acUser)||noSave||(!acReady&&!force))return;
+  const n=norm(S),h=hsh(n);if(!force&&h===acLastH)return;
+  const t=Date.now();
+  await FB.FS.setDoc(FB.FS.doc(FB.db,'saves',acUser.uid),{d:JSON.stringify(S),t:t,v:1});
+  acLastH=h;acLast=t;lsx('fh-ls',String(t));lsx('fh-lh',h);
+}
+function acTake(d,ct){
+  noSave=true;
+  try{localStorage.setItem(KEY,d)}catch(e){noSave=false;pop('Kayıt yüklenemedi');return}
+  lsx('fh-ls',String(ct));try{lsx('fh-lh',hsh(norm(JSON.parse(d))))}catch(e){}
+  location.reload();
+}
+async function cloudSync(){
+  const u=acUser;if(!FB||!u||!acOk(u))return;
+  const ref=FB.FS.doc(FB.db,'saves',u.uid),snap=await FB.FS.getDoc(ref);
+  const last=+lsx('fh-ls')||0,lh=lsx('fh-lh')||'',cur=hsh(norm(S));
+  let c=null,ct=0,d='';
+  if(snap.exists()){const x=snap.data();ct=x.t||0;d=x.d||'';try{c=JSON.parse(d)}catch(e){}}
+  if(!c||!c.stat){await acPush(true);acReady=true;refreshAcc();return}
+  if(ct<=last){acLastH=lh;acReady=true;await acPush();refreshAcc();return}
+  const fresh=(S.stat.c|0)==0&&!Object.keys(S.rec||{}).length,dirty=cur!==lh;
+  if(fresh||(last>0&&!dirty)){acTake(d,ct);return}
+  acConf={c:c,ct:ct,d:d};acConfOk=false;acView='conflict';acReady=false;
+  openOv(setP,renderSet);
+}
+function acSum(x){return'Sv '+(x.lvl||1)+' · '+((x.stat&&x.stat.c)||0)+' balık · '+Object.keys(x.rec||{}).length+' tür · '+Math.floor(x.m||0)+' para'}
+async function acSignOut(){
+  try{if(FB)await FB.AU.signOut(FB.auth)}catch(e){}
+  lsx('fh-acc',null);lsx('fh-em',null);lsx('fh-ls',null);lsx('fh-lh',null);
+  acUser=null;acReady=false;acView='menu';acLastH='';refreshAcc();pop('Çıkış yapıldı');
+}
+async function acGoogle(){
+  if(window.Android&&Android.googleSignIn){acBusy=true;refreshAcc();Android.googleSignIn();return}
+  acBusy=true;refreshAcc();
+  try{const f=await fbInit();await f.AU.signInWithPopup(f.auth,new f.AU.GoogleAuthProvider())}catch(e){acErr(e);return}
+  acBusy=false;
+}
+window.__gsi=async function(tok,err){
+  acBusy=false;
+  if(err){pop(err=='cancel'?'Giriş iptal edildi':err=='nogoogle'?'Cihazda Google hesabı yok':'Google girişi başarısız');refreshAcc();return}
+  try{const f=await fbInit();await f.AU.signInWithCredential(f.auth,f.AU.GoogleAuthProvider.credential(tok))}catch(e){acErr(e)}
+};
+async function acEmailGo(){
+  const em=acEmail.trim(),pw=acPw;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){pop('E-posta adresi geçersiz');return}
+  if(pw.length<8){pop('Şifre en az 8 karakter olmalı');return}
+  acBusy=true;refreshAcc();
+  try{
+    const f=await fbInit();
+    if(acMode=='up'){
+      const r=await f.AU.createUserWithEmailAndPassword(f.auth,em,pw);
+      await f.AU.sendEmailVerification(r.user,{url:ACT_URL});pop('Doğrulama bağlantısı gönderildi');
+    }else{
+      await f.AU.signInWithEmailAndPassword(f.auth,em,pw);
+    }
+    acPw='';
+  }catch(e){acErr(e);return}
+  acBusy=false;
+  if(FB.auth.currentUser&&!acOk(FB.auth.currentUser))acView='verify';
+  refreshAcc();
+}
+async function acReset(){
+  const em=acEmail.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){pop('Önce e-postanı yaz');return}
+  try{const f=await fbInit();await f.AU.sendPasswordResetEmail(f.auth,em,{url:ACT_URL});pop('Şifre sıfırlama bağlantısı gönderildi')}catch(e){acErr(e)}
+}
+async function acVerifyCheck(){
+  try{
+    const u=FB.auth.currentUser;await u.reload();
+    if(u.emailVerified){await u.getIdToken(true);acUser=FB.auth.currentUser;lsx('fh-acc','1');acView='in';refreshAcc();cloudSync().catch(acErr);pop('E-posta doğrulandı')}
+    else pop('Henüz doğrulanmamış')
+  }catch(e){acErr(e)}
+}
+async function acResend(){try{await FB.AU.sendEmailVerification(FB.auth.currentUser,{url:ACT_URL});pop('Bağlantı tekrar gönderildi')}catch(e){acErr(e)}}
+async function acDelete(){
+  acBusy=true;refreshAcc();
+  try{
+    const u=FB.auth.currentUser;
+    await FB.FS.deleteDoc(FB.FS.doc(FB.db,'saves',u.uid));
+    await FB.AU.deleteUser(u);
+  }catch(e){acDelOk=false;acView='in';acErr(e);return}
+  lsx('fh-acc',null);lsx('fh-em',null);lsx('fh-ls',null);lsx('fh-lh',null);
+  acUser=null;acReady=false;acBusy=false;acDelOk=false;acView='menu';refreshAcc();pop('Hesabın silindi. Bu cihazdaki ilerleme duruyor');
+}
+function accCard(){
+  const em=acUser&&acOk(acUser)?acUser.email:(lsx('fh-acc')?lsx('fh-em'):'');
+  return'<div class="card"><div class="ci">Hesap<small>'+(em?esc(em):'Misafir olarak oynuyorsun')+'</small></div><button data-acc="1" class="alt">'+(em?'Yönet':'Giriş')+'</button></div>';
+}
+function renderAcc(){
+  const card=(t,sm)=>'<div class="card"><div class="ci">'+t+(sm?'<small>'+sm+'</small>':'')+'</div></div>';
+  const b=(id,l,alt)=>'<button id="'+id+'" class="'+(alt?'alt ':'')+'acb"'+(acBusy?' disabled':'')+' style="width:100%;margin-bottom:8px">'+l+'</button>';
+  let h='<h2><span>Hesap</span></h2>';
+  if(acView=='menu'){
+    h+=card('Misafir olarak oynuyorsun','Hesap bağlarsan ilerlemen bulutta saklanır; telefon değiştirsen de kaybolmaz. Hesapsız da oynayabilirsin, o zaman veri sadece bu cihazda kalır.')+b('ag','GOOGLE İLE GİRİŞ')+b('ae','E-POSTA İLE GİRİŞ / KAYIT',1)+b('ab','GERİ',1);
+  }else if(acView=='email'){
+    h+=card(acMode=='up'?'Hesap oluştur':'E-posta ile giriş',acMode=='up'?'E-postana doğrulama bağlantısı göndereceğiz.':'Doğrulanmış e-postanla giriş yap.')
+      +'<input id="aem" class="ai" type="email" autocomplete="email" inputmode="email" placeholder="E-posta" value="'+esc(acEmail)+'">'
+      +'<input id="apw" class="ai" type="password" autocomplete="'+(acMode=='up'?'new-password':'current-password')+'" placeholder="Şifre (en az 8 karakter)" value="'+esc(acPw)+'">'
+      +b('aok',acBusy?'BEKLE...':(acMode=='up'?'KAYIT OL':'GİRİŞ YAP'))
+      +b('amt',acMode=='up'?'ZATEN HESABIM VAR':'HESABIM YOK, KAYIT OL',1)
+      +(acMode=='in'?b('arp','ŞİFREMİ UNUTTUM',1):'')+b('ab','GERİ',1);
+  }else if(acView=='verify'){
+    const u=acUser;
+    h+=card('E-postanı doğrula','<b>'+esc(u&&u.email)+'</b> adresine bir bağlantı gönderdik. Bağlantıya tıkla, sonra buraya dönüp aşağıdaki düğmeye bas. Spam klasörüne de bak.')+b('avd','DOĞRULADIM')+b('avs','BAĞLANTIYI TEKRAR GÖNDER',1)+b('aso','ÇIKIŞ YAP',1)+b('ab2','GERİ',1);
+  }else if(acView=='in'){
+    const u=acUser;
+    h+=card('Giriş yapıldı','<b>'+esc(u&&u.email)+'</b>')
+      +card('Bulut kaydı',acReady?('Açık'+(acLast?' · son kayıt '+new Date(acLast).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):'')):'Bağlanıyor...')
+      +b('asv','ŞİMDİ KAYDET')+b('aso','ÇIKIŞ YAP',1)+b('adl','HESABI SİL',1)+b('ab2','GERİ',1);
+  }else if(acView=='delete'){
+    h+=card('Hesap silinsin mi?','Bulut kaydın ve hesabın kalıcı olarak silinir. Bu cihazdaki ilerleme silinmez. Bu işlem geri alınamaz.')+b('adc',acBusy?'SİLİNİYOR...':'EVET, HESABIMI SİL')+b('adn','VAZGEÇ',1);
+  }else if(acView=='conflict'&&acConf){
+    h+=card('Hangi kayıt kullanılsın?','Bu cihazdaki ve buluttaki ilerleme farklı. Seçmediğin kayıt silinir.')
+      +card('Bulut kaydı',esc(acSum(acConf.c)))+card('Bu cihaz',esc(acSum(S)))
+      +b('acu',acConfOk=='cloud'?'EMİN MİSİN? CİHAZDAKİ SİLİNİR':'BULUT KAYDINI KULLAN')+b('acd',acConfOk=='dev'?'EMİN MİSİN? BULUTTAKİ SİLİNİR':'BU CİHAZINKİNİ KULLAN',1);
+  }
+  setC.innerHTML=h;
+  const on=(id,f)=>{const e=$(id);if(e)e.onclick=()=>{try{const r=f();if(r&&r.catch)r.catch(acErr)}catch(x){acErr(x)}}};
+  const em=$('aem'),pw=$('apw');
+  if(em)em.oninput=()=>{acEmail=em.value};if(pw)pw.oninput=()=>{acPw=pw.value};
+  const go=()=>{acView=acUser?(acOk(acUser)?'in':'verify'):'menu';refreshAcc()};
+  on('ab',()=>{acView='';acPw='';renderSet()});on('ab2',()=>{acView='';renderSet()});
+  on('ag',()=>acGoogle());on('ae',()=>{acView='email';acMode='in';renderSet();fbInit().catch(()=>{})});
+  on('amt',()=>{acMode=acMode=='up'?'in':'up';renderSet()});
+  on('aok',()=>acEmailGo());on('arp',()=>acReset());
+  on('avd',()=>acVerifyCheck());on('avs',()=>acResend());on('aso',()=>acSignOut());
+  on('asv',async()=>{try{await acPush(true);pop('Kaydedildi')}catch(e){acErr(e)};refreshAcc()});
+  on('adl',()=>{acView='delete';renderSet()});on('adn',go);
+  on('adc',()=>acDelete());
+  on('acu',()=>{if(acConfOk!='cloud'){acConfOk='cloud';renderSet();return}acTake(acConf.d,acConf.ct)});
+  on('acd',async()=>{if(acConfOk!='dev'){acConfOk='dev';renderSet();return}acConf=null;acView='in';acReady=true;await acPush(true);pop('Cihaz kaydı buluta yazıldı');refreshAcc()});
+}
+function acBind(){
+  setC.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{
+    acEmail=acEmail||'';acPw='';
+    acView=acUser?(acOk(acUser)?'in':'verify'):'menu';renderSet();
+    if(!FB)fbInit().catch(()=>{});
+  });
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)acPush().catch(()=>{})});
+setInterval(()=>{acPush().catch(()=>{})},90000);
+if(lsx('fh-acc'))setTimeout(()=>fbInit().catch(()=>{}),1500);
 // ---- AYARLAR: ses seviyesi ve kayıt yedeği (başka cihaza taşımak için)
 function volIdx(){return S.set.vol!=null?S.set.vol:2}
 function volCard(){return'<div class="card"><div class="ci">Ses seviyesi</div><button data-vol="1" class="alt">'+['Düşük','Orta','Yüksek'][volIdx()]+'</button></div>'}
@@ -1586,18 +1767,19 @@ function lbBind(){
 lbInit();
 let rst=false;
 function renderSet(){
+  if(acView){renderAcc();return}
   const o=(k,l)=>'<div class="card"><div class="ci">'+l+'</div><button data-k="'+k+'" class="'+(S.set[k]?'':'alt')+'">'+(S.set[k]?'Açık':'Kapalı')+'</button></div>';
-  setC.innerHTML='<h2><span>Ayarlar</span></h2>'+o('snd','Ses efektleri')+o('mus','Müzik')+o('vib','Titreşim')+o('left','Sol elli mod')+volCard()+svHTML()+'<div class="card"><div class="ci">Öğretici</div><button data-tut="1" class="alt">Göster</button></div>'+'<div class="card"><div class="ci">Hakkında<small>Gün Batımı Oltası · v1.0<br>Pikselli, sakin bir balık tutma oyunu. Haritalar, boss balıklar, ağ, avatar ve görevler seni bekliyor. İyi avlar!</small></div></div>'+
+  setC.innerHTML='<h2><span>Ayarlar</span></h2>'+accCard()+o('snd','Ses efektleri')+o('mus','Müzik')+o('vib','Titreşim')+o('left','Sol elli mod')+volCard()+svHTML()+'<div class="card"><div class="ci">Öğretici</div><button data-tut="1" class="alt">Göster</button></div>'+'<div class="card"><div class="ci">Hakkında<small>Gün Batımı Oltası · v1.0<br>Pikselli, sakin bir balık tutma oyunu. Haritalar, boss balıklar, ağ, avatar ve görevler seni bekliyor. İyi avlar!</small></div></div>'+
    '<div class="card"><div class="ci">İlerlemeyi sıfırla</div><button class="alt" id="rs">'+(rst?'Emin misin?':'Sıfırla')+'</button></div><button class="close alt" id="sc2">Oyuna dön</button>';
   setC.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;S.set[k]=S.set[k]?0:1;ctl.classList.toggle('left',!!S.set.left);save();renderSet()});
   $('rs').onclick=()=>{if(!rst){rst=true;renderSet();return}try{localStorage.removeItem(KEY)}catch(e){}S=fresh();initGear();rst=false;st='idle';pend=null;ctl.classList.remove('left');ui();renderSet()};
   setC.querySelectorAll('[data-tut]').forEach(b=>b.onclick=()=>{S.tut=0;save();setP.classList.remove('on')});
   $('sc2').onclick=()=>{rst=false;setP.classList.remove('on')};
-  svBind();
+  svBind();acBind();
 }
 $('shop').onclick=()=>openOv(shopP,renderShop);
 $('colb').onclick=()=>openOv(colP,renderCol);
-$('menu').onclick=()=>openOv(setP,renderSet);
+$('menu').onclick=()=>{acView='';openOv(setP,renderSet)};
 $('mapb').onclick=()=>{selMap=S.map;openOv(mapP,renderMap)};
 $('qb').onclick=()=>openOv(qP,renderQ);
 $('nb').onclick=()=>openOv(netP,renderNet);

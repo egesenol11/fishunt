@@ -185,6 +185,25 @@ const FISH=[
 // Tür etiketleri: s=sürü, d=dip, y=yırtıcı, k=derin/yumuşakça, n=nadir. Özel yemler bu etiketlere göre balık çeker.
 const TAGS={0:'s',1:'s',2:'y',3:'d',4:'d',5:'y',6:'y',7:'d',8:'y',9:'y',10:'k',11:'n',12:'y',13:'n',14:'k',15:'y',16:'n',17:'s',18:'s',19:'y',20:'k'};
 FISH.forEach((f,i)=>{if(!f.tg)f.tg=TAGS[i]||'s'});
+const NF=FISH.length;
+// Etkinlik balıkları (40+): koleksiyondaki tür sayısına dahil değil. Kilo ve zorluk bulunulan adaya göre ölçeklenir.
+FISH.push({n:'Kar Tanesi Balığı',lo:1.5,hi:6,pk:0,s:2,w:2.4,c:'#dff6ff',tg:'n',ev:1},{n:'Çiçek Balığı',lo:1.5,hi:6,pk:0,s:2,w:2.4,c:'#ffb3d9',tg:'n',ev:1},
+ {n:'Güneş Balığı',lo:1.5,hi:6,pk:0,s:2,w:2.4,c:'#ffcf33',tg:'n',ev:1},{n:'Yaprak Balığı',lo:1.5,hi:6,pk:0,s:2,w:2.4,c:'#e08a2e',tg:'n',ev:1},
+ {n:'Karnaval Balığı',lo:2,hi:8,pk:0,s:2,w:2.8,c:'#ff5fd2',tg:'n',ev:1},{n:'Yılbaşı Yıldızı',lo:3,hi:10,pk:0,s:2,w:3,c:'#fff3a0',tg:'n',ev:1});
+const EVS=[
+ {f:40,t:(m,d,w)=>m==11||m<=1,e:'Şubat sonuna kadar',h:'Kış mevsimi'},
+ {f:41,t:(m,d,w)=>m>=2&&m<=4,e:'Mayıs sonuna kadar',h:'İlkbahar mevsimi'},
+ {f:42,t:(m,d,w)=>m>=5&&m<=7,e:'Ağustos sonuna kadar',h:'Yaz mevsimi'},
+ {f:43,t:(m,d,w)=>m>=8&&m<=10,e:'Kasım sonuna kadar',h:'Sonbahar mevsimi'},
+ {f:44,t:(m,d,w)=>w==0||w==6,e:'Pazar gecesine kadar',h:'Hafta sonu'},
+ {f:45,t:(m,d,w)=>(m==11&&d>=20)||(m==0&&d<=3),e:'3 Ocak’a kadar',h:'Yılbaşı'}];
+function evActive(){const D=new Date(),m=D.getMonth(),d=D.getDate(),w=D.getDay();return EVS.filter(e=>e.t(m,d,w))}
+const KM=[1,4,15,50,200],SM=[1,1.7,2.6,3.6,4.6];
+function evPick(){
+  if(bossNext)return null;const L=evActive();if(!L.length||Math.random()>=Math.min(.13,.07+.03*(L.length-1)))return null;
+  const e=L[Math.floor(Math.random()*L.length)],b=FISH[e.f],r=(Math.random()+Math.random()+Math.random())/3,kg=(b.lo+(b.hi-b.lo)*r)*KM[S.map],sm=SM[S.map];
+  return Object.assign({},b,{i:e.f,r,kg,pos:4,boss:false,s:sm,P:sm*(.75+.5*r),sz:b.w*(.8+.5*r),val:Math.max(1,Math.round(ECON[S.map]*(3+r*3)))});
+}
 const MAPS=[
  {n:'Sakin Liman',pool:[21,0,22,1,23,2,3],boss:12,br:1,bb:1,acc:'#ffd23f',cs:0,cc:'#ffe0d4',cd:'#c98aa0',hz:'#ffc79a',cl:[[8,16,2.4,10],[18,12,1.6,70],[27,18,1.1,40],[13,10,3,100]],sun:'#ffe0a0',w1:'#2f5f8f',w2:'#0f1c33',sky:['#2a1f5c','#43307a','#6a3f82','#964b84','#c2587f','#e46b79','#f58472','#ff9d7c','#ffbf8c']},
  {n:'Mercan Koyu',pool:[24,25,17,26,4,27,5],boss:13,br:2,bb:2,acc:'#ff6f91',cs:1,cc:'#ffd1e6',cd:'#d890b0',hz:'#ffb3d1',cl:[[7,26,2,5],[15,20,3,60],[24,30,1.4,30]],sun:'#ffd0b0',w1:'#2c8aa0',w2:'#0d2f48',sky:['#4a2a6a','#7a3a7e','#a8467a','#d4577a','#f06b78','#ff8577','#ff9f7b','#ffb78a','#ffd09b']},
@@ -207,7 +226,7 @@ const need=l=>30+20*l;
 const ECON=[10,60,250,900,3000],VM=[3.3,2.2,1.1,.38,.5];
 const CUR=['','','','',''];
 const KEY='olta-v2';
-function fresh(){return{m:0,mm:null,bb:[0,0,0,0,0],arm:false,sb:{},sba:null,bo:{xp:0,gold:0},og:null,eg:null,nick:'',tut:null,stat:{c:0,r:0,sn:0,hv:0,hn:'',b:0,e:0,bs:0,hk:0,pl:0,mc:[0,0,0,0,0]},ach:{},achN:{},dec:{own:{},eq:{a:null,b:null}},cos:{own:{genc:true,kirmizi_kep:true},eq:{skin:'genc',hat:'kirmizi_kep',face:null,rod:null}},rod:0,reel:0,line:0,bait:0,own:{rod:0,reel:0,line:0,bait:0},xp:0,lvl:1,rec:{},map:0,mapMax:0,net:{lvl:0,f:0,t:Date.now()},liv:[],lvr:0,dc:{t:0,ad:0,d:''},wk:{w:0,i:null,kg:0,c:0},cat:{fed:0,pet:0,g:0,own:false,name:''},q:{d:{k:'',l:[]},w:{k:'',l:[]},m:{},ns:0},set:{snd:1,mus:1,vib:1,left:0},seen:Date.now()}}
+function fresh(){return{m:0,mm:null,bb:[0,0,0,0,0],arm:false,sb:{},sba:null,bo:{xp:0,gold:0},og:null,eg:null,nick:'',tut:null,stat:{c:0,r:0,sn:0,hv:0,hn:'',b:0,e:0,bs:0,hk:0,pl:0,mc:[0,0,0,0,0]},ach:{},achN:{},dec:{own:{},eq:{a:null,b:null}},cos:{own:{genc:true,kirmizi_kep:true},eq:{skin:'genc',hat:'kirmizi_kep',face:null,rod:null}},rod:0,reel:0,line:0,bait:0,own:{rod:0,reel:0,line:0,bait:0},xp:0,lvl:1,rec:{},map:0,mapMax:0,net:{lvl:0,f:0,t:Date.now()},liv:[],lvr:0,dc:{t:0,ad:0,d:''},wk:{w:0,i:null,kg:0,c:0},ls:{d:0,n:0},cat:{fed:0,pet:0,g:0,own:false,name:''},q:{d:{k:'',l:[]},w:{k:'',l:[]},m:{},ns:0},set:{snd:1,mus:1,vib:1,left:0},seen:Date.now()}}
 let S=fresh(),toast='',toastT=0;
 try{const q=JSON.parse(localStorage.getItem(KEY));if(q){S=Object.assign(fresh(),q);S.set=Object.assign(fresh().set,q.set||{});S.net=Object.assign(fresh().net,q.net||{});S.q=Object.assign(fresh().q,q.q||{});S.cos=Object.assign(fresh().cos,q.cos||{});S.cos.own=Object.assign({genc:true,kirmizi_kep:true},S.cos.own);S.cos.eq=Object.assign({skin:'genc',hat:'kirmizi_kep',face:null,rod:null},S.cos.eq);S.stat=Object.assign(fresh().stat,q.stat||{});if(!Array.isArray(S.stat.mc))S.stat.mc=[0,0,0,0,0];S.dec=Object.assign(fresh().dec,q.dec||{});S.dec.eq=Object.assign({a:null,b:null},S.dec.eq);S.dec.own=S.dec.own||{};S.ach=q.ach||{};S.achN=q.achN||{};S.sb=q.sb||{};S.bo=Object.assign({xp:0,gold:0},q.bo||{});if(!Array.isArray(S.liv))S.liv=[];S.lvr=S.lvr|0;S.dc=Object.assign({t:0,ad:0,d:''},q.dc||{});S.wk=Object.assign({w:0,i:null,kg:0,c:0},q.wk||{});S.cat=Object.assign({fed:0,pet:0,g:0,own:false,name:''},q.cat||{});if(!q.cat||q.cat.own===undefined){if(q.cat||(S.stat&&S.stat.c>0)){S.cat.own=true;S.cat.name='Pamuk'}}}}catch(e){}
 if(!S.own)S.own={};['rod','reel','line','bait'].forEach(k=>{S.own[k]=Math.max(S.own[k]||0,S[k]||0)});
@@ -231,7 +250,7 @@ function music(){if(mt)return;mt=true;(function step(){const boss=st=='fight'&&f
 })()}
 addEventListener('pointerdown',music,{once:true});
 // ---- görevler
-const DAILY=['catchAny','catchFish','streak','release','hook'],WEEKLY=['catchAny','streak','release','earn'];
+const DAILY=['catchAny','catchFish','streak','release','hook','night','rain','big'],WEEKLY=['catchAny','streak','release','earn'];
 function rng(seed){let a=0;for(const ch of seed)a=(a*31+ch.charCodeAt(0))|0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t)^t)^(t>>>14);return((t^(t>>>14))>>>0)/4294967296}}
 function mk(t,per,R){
   const W2=per=='w',q={t,p:0,done:false,cl:false};
@@ -240,6 +259,9 @@ function mk(t,per,R){
   else if(t=='streak'){q.n=W2?6:3;q.c=W2?260:70;q.x=W2?130:40}
   else if(t=='release'){q.n=W2?15:3;q.c=W2?220:40;q.x=W2?200:50}
   else if(t=='hook'){q.n=8;q.c=50;q.x=30}
+  else if(t=='night'){q.n=2+fl(R()*2);q.c=q.n*28;q.x=q.n*16}
+  else if(t=='rain'){q.n=2;q.c=90;q.x=50}
+  else if(t=='big'){q.n=3;q.c=80;q.x=45}
   else if(t=='earn'){q.n=Math.round(400*(1+S.mapMax*1.5+S.lvl*.1)/10)*10;q.c=250;q.x=120}
   const sc=1+.1*(S.lvl-1);q.c=Math.round(q.c*ECON[S.mapMax]/10);q.x=Math.round(q.x*sc);return q;
 }
@@ -266,6 +288,9 @@ function qEv(ev,d){
       else if(q.t=='mapCatch'&&q.m==S.map)add=1;
       else if(q.t=='mapFish'&&q.m==S.map&&q.a==d.i)add=1;
       else if(q.t=='boss'&&d.boss&&q.m==S.map)add=1;
+      else if(q.t=='night'&&nightF()>.6)add=1;
+      else if(q.t=='rain'&&wxK()==2)add=1;
+      else if(q.t=='big'&&d.r>=.6)add=1;
       else if(q.t=='streak')q.p=Math.min(q.n,S.q.ns);
     }else if(ev=='snap'){if(q.t=='streak')q.p=0}
     else if(ev=='release'&&q.t=='release')add=1;
@@ -281,6 +306,9 @@ function qLbl(q){const M=MAPS[q.m];switch(q.t){
   case'streak':return 'Hiç misina koparmadan '+q.n+' balık çek';
   case'release':return q.n+' balığı geri bırak';
   case'hook':return q.n+' kez tasmala';
+  case'night':return 'Gece vakti '+q.n+' balık yakala';
+  case'rain':return 'Yağmurda '+q.n+' balık yakala';
+  case'big':return q.n+' iri balık yakala (türünün üst kilosu)';
   case'earn':return q.n+' altın kazan (satışla)';
   case'mapCatch':return M.n+': '+q.n+' balık yakala';
   case'mapFish':return M.n+': '+q.n+' '+FISH[q.a].n+' yakala';
@@ -298,6 +326,7 @@ let fhPrev=false,st='idle',t=0,wt=0,f=null,prog=0,ten=0,thr=0,nthr=1,hold=false,
 const REST={x:83,y:80};
 function kgs(k){return(k<1?k.toFixed(2):k<10?k.toFixed(1):''+Math.round(k)).replace('.',',')}
 function pick(){
+  const E=evPick();if(E)return E;
   const M=MAPS[S.map],pool=M.pool,n=pool.length;
   const bossOK=bossNext;
   let i,pos,boss=false,r;
@@ -331,7 +360,7 @@ function update(dt){
       S.rec[f.i]=Math.max(S.rec[f.i]||0,f.kg);wkSync();if(f.i==S.wk.i&&f.kg>S.wk.kg)S.wk.kg=f.kg;
       const xp=Math.round((6+(S.map*3+f.pos)*5+f.r*8)*(f.boss?3:1));pend={xp,val:f.val,i:f.i,kg:f.kg,boss:!!f.boss};
       S.q.ns++;const qn=qEv('catch',f);{const SS=S.stat;SS.c++;SS.mc[S.map]=(SS.mc[S.map]||0)+1;if(f.kg>SS.hv){SS.hv=f.kg;SS.hn=f.n}if(f.boss)SS.b++;SS.bs=Math.max(SS.bs,S.q.ns);catHT=f.boss?2:1.2;if((S.tut|0)<3)S.tut=3}
-      const L=[];if(f.boss)L.push('BOSS BALIK!');if(nw)L.push('YENİ TÜR!');else if(rc)L.push('YENİ REKOR!');L.push(f.n,kgs(f.kg)+' kg');
+      const L=[];if(f.boss)L.push('BOSS BALIK!');if(f.ev)L.push('ETKİNLİK BALIĞI!');if(nw)L.push('YENİ TÜR!');else if(rc)L.push('YENİ REKOR!');L.push(f.n,kgs(f.kg)+' kg');
       if(f.boss){if(S.mapMax==S.map&&S.map<4){S.mapMax=S.map+1;L.push('Yeni bölge açıldı:\n'+MAPS[S.map+1].n)}else if(S.map==4)L.push('Efsane tamamlandı!')}
       if(qn)L.push('Görev tamamlandı!');
       msg=L.join('\n');st='choice';hold=false;ten=0;thr=0;
@@ -558,7 +587,7 @@ function drawCat(){
   if(catST>0)R('#6ee7ff',cx+5,cy-1,1,2,.9);
 }
 // Başarımlar: v()=ilerleme, t=hedef, it=ödül eşya/karakter/süs id'si, xp=ödül XP
-const nSp=()=>Object.keys(S.rec).length,nBoss=()=>MAPS.filter(m=>S.rec[m.boss]!=null).length;
+const nSp=()=>Object.keys(S.rec).filter(k=>+k<NF).length,nBoss=()=>MAPS.filter(m=>S.rec[m.boss]!=null).length;
 const ACH=[
  {id:'first',n:'İlk Balık',d:'İlk balığını yakala',t:1,v:()=>S.stat.c,it:'hasir_sapka',xp:30},
  {id:'c50',n:'Balık Avcısı',d:'50 balık yakala',t:50,v:()=>S.stat.c,it:'mavi_bere',xp:80},
@@ -566,7 +595,7 @@ const ACH=[
  {id:'boss1',n:'İlk Boss',d:'Bir boss balığı yakala',t:1,v:nBoss,it:'kaptan_sapka',xp:150},
  {id:'boss5',n:'Efsane Avcı',d:'5 boss balığını da yakala',t:5,v:nBoss,it:'altin_tac',xp:600},
  {id:'col10',n:'Koleksiyoncu',d:'10 farklı tür yakala',t:10,v:nSp,it:'gunes_gozluk',xp:200},
- {id:'col21',n:'Tam Koleksiyon',d:'Tüm balık türlerini yakala',t:FISH.length,v:nSp,it:'ch_kristal',xp:800},
+ {id:'col21',n:'Tam Koleksiyon',d:'Tüm balık türlerini yakala',t:NF,v:nSp,it:'ch_kristal',xp:800},
  {id:'heavy',n:'Ağır Sıklet',d:'100 kg üstü balık yakala',t:100,v:()=>S.stat.hv,it:'dalis_maske',xp:250},
  {id:'calm',n:'Sakin El',d:'Misina koparmadan 10 balık çek',t:10,v:()=>S.stat.bs,it:'ch_fener',xp:150},
  {id:'rel25',n:'Doğa Dostu',d:'25 balığı geri bırak',t:25,v:()=>S.stat.r,it:'ch_kabuk',xp:150},
@@ -804,7 +833,7 @@ let tab='rod';
 function ui(){
   qSync();netTick();
   achCheck();lbPush(false);$('money').innerHTML='<i class="coin"></i>'+S.m+' <span style="opacity:.7;font-size:8px">'+CUR[S.map]+'</span>';$('lvt').textContent='Sv '+S.lvl;$('xpf').style.width=Math.min(100,S.xp/need(S.lvl)*100)+'%';
-  const vq=[...S.q.d.l,...S.q.w.l,...(S.q.m[S.map]||[])];$('qb').classList.toggle('dot',vq.some(q=>q.done&&!q.cl)||wkClaimable());$('colb').classList.toggle('dot',ACH.some(a=>S.achN[a.id]&&!S.ach[a.id]));{const cl=catLv();if(lastCat>=0&&cl>lastCat)pop(catNm()+' sana yaklaştı!');lastCat=cl}
+  const vq=[...S.q.d.l,...S.q.w.l,...(S.q.m[S.map]||[])];$('qb').classList.toggle('dot',vq.some(q=>q.done&&!q.cl)||wkClaimable()||!lsInfo().cl||dBonusReady());$('colb').classList.toggle('dot',ACH.some(a=>S.achN[a.id]&&!S.ach[a.id]));{const cl=catLv();if(lastCat>=0&&cl>lastCat)pop(catNm()+' sana yaklaştı!');lastCat=cl}
   const N=S.net;$('nb').textContent=N.lvl?'AĞ '+fl(N.f):'AĞ';$('nb').classList.toggle('dot',N.lvl>0&&N.f>=NETS[N.lvl-1].cap*.999);
   if(shopP.classList.contains('on'))renderShop();
   if(qP.classList.contains('on'))renderQ();
@@ -858,8 +887,8 @@ function renderShop(){
   $('sc').onclick=()=>shopP.classList.remove('on');
 }
 function renderCol(){
-  const n=Object.keys(S.rec).length;
-  let h='<h2><span>Koleksiyon</span><span>'+n+'/'+FISH.length+'</span></h2>';
+  const n=nSp();
+  let h='<h2><span>Koleksiyon</span><span>'+n+'/'+NF+'</span></h2>';
   MAPS.forEach((M,mi)=>{
     h+='<h3>'+(mi<=S.mapMax?M.n:'???')+'</h3>';
     [...M.pool,M.boss].forEach(i=>{const r=S.rec[i];h+='<div class="card"><canvas class="icf" data-f="'+i+'" width="24" height="12"></canvas><div class="ci"><b>'+(r!=null?FISH[i].n:'???')+(i==M.boss?' ★ BOSS':'')+'</b><small>'+(r!=null?'Rekor: '+kgs(r)+' kg':'Henüz yakalanmadı')+'</small></div></div>'});
@@ -885,14 +914,44 @@ function qCard(q){
   const s=q.cl?'<span class="tag">Alındı</span>':q.done?'<button data-q="'+allQ().indexOf(q)+'">AL</button>':'<span class="dim">'+q.p+'/'+q.n+'</span>';
   return'<div class="card"><div class="ci"><b>'+qLbl(q)+'</b><div class="qb"><i style="width:'+Math.min(100,q.p/q.n*100)+'%"></i></div><small>Ödül: 🪙'+q.c+'  +'+q.x+' XP</small></div><div>'+s+'</div></div>';
 }
+// ---- GÜNLÜK GİRİŞ SERİSİ: her gün gir, 7 günlük ödül merdiveni; bir gün kaçırırsan seri baştan başlar
+const LSN=['🪙','🪱','🪙','⭐','🪙','💰','🎁'];
+function lsPrev(){const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function lsMul(day){return 1+.25*Math.min(4,Math.floor((day-1)/7))}
+function lsInfo(){const td=dkey();if(!S.ls)S.ls={d:0,n:0};let day,cl=false;if(S.ls.d==td){cl=true;day=S.ls.n}else if(S.ls.d==lsPrev())day=S.ls.n+1;else day=1;return{cl,day,idx:(day-1)%7,mul:lsMul(day),cur:(S.ls.d==td||S.ls.d==lsPrev())?S.ls.n:0}}
+function lsBait(){const ds=SBAITS.filter(d=>d.map==S.map);return ds.length?ds[0]:null}
+function lsTxt(idx,mul){const E=ECON[Math.min(S.mapMax,4)],c=k=>Math.round(E*k*mul);
+  return[c(8)+' 🪙',lsBait()?(lsBait().name+' x10'):c(10)+' 🪙',c(14)+' 🪙','15 yakalama +%50 XP',c(20)+' 🪙','15 yakalama +%25 satış',c(40)+' 🪙 + sandık hazır'][idx]}
+function lsGive(idx,mul){const E=ECON[Math.min(S.mapMax,4)],c=k=>Math.round(E*k*mul),t=lsTxt(idx,mul);
+  if(idx==0)S.m+=c(8);else if(idx==1){const b=lsBait();if(b){S.sb[b.id]=(S.sb[b.id]||0)+10;if(!S.sba)S.sba=b.id}else S.m+=c(10)}
+  else if(idx==2)S.m+=c(14);else if(idx==3)S.bo.xp+=15;else if(idx==4)S.m+=c(20);else if(idx==5)S.bo.gold+=15;else{S.m+=c(40);S.dc.t=0}
+  return t}
+function lsClaim(){const I=lsInfo();if(I.cl)return;const t=lsGive(I.idx,I.mul);S.ls={d:dkey(),n:I.day};S.lsHint=dkey();beep(990,.15,'triangle');buzz(30);pop('Giriş ödülü: '+t);save();ui();if(qP.classList.contains('on'))renderQ()}
+function lsHTML(){
+  const I=lsInfo();
+  let h='<h3>Günlük Giriş</h3><div class="card" style="display:block;padding:8px"><div style="display:flex;gap:4px;margin-bottom:8px">';
+  h+=LSN.map((e,k)=>{const dn=k<I.idx||(I.cl&&k==I.idx),cur=k==I.idx&&!I.cl;return'<div style="flex:1;text-align:center;padding:5px 0;border:2px solid '+(cur?'#ffd23f':dn?'#4fa58a':'#3a3150')+';background:'+(dn?'#1f3a33':'#1a1626')+';border-radius:4px;font-size:13px"><div style="font-size:8px;opacity:.7;margin-bottom:2px">'+(k+1)+'.gün</div>'+(dn?'✔':e)+'</div>'}).join('')+'</div>';
+  const nx=I.cl?lsTxt((I.idx+1)%7,lsMul(I.day+1)):lsTxt(I.idx,I.mul);
+  h+='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="ci"><b>'+(I.cl?'Bugünkü ödülü aldın':'Bugünün ödülü: '+nx)+'</b><small>Seri: '+I.cur+' gün'+(I.cl?' · Yarın: '+nx:' · Kaçırırsan seri sıfırlanır')+(I.mul>1?' · +%'+Math.round((I.mul-1)*100)+' bonus':'')+'</small></div><div>'+(I.cl?'<span class="tag">Alındı</span>':'<button data-ls="1">AL</button>')+'</div></div></div>';
+  return h}
+function dBonusReady(){const L=S.q.d.l;return L.length&&L.every(q=>q.cl)&&!S.q.d.bn}
+function dBonusCard(){const L=S.q.d.l,n=L.filter(q=>q.cl).length,bc=ECON[Math.min(S.mapMax,4)]*6;
+  return'<div class="card"><div class="ci"><b>Günlük bonus</b><small>3 günlük görevi de tamamlayıp ödülünü al · '+n+'/3<br>Ödül: 🪙'+bc+'  +60 XP  +10 yakalama %50 XP</small></div><div>'+(S.q.d.bn?'<span class="tag">Alındı</span>':dBonusReady()?'<button data-dbn="1">AL</button>':'<span class="dim">kilitli</span>')+'</div></div>'}
+function evHTML(){
+  const L=evActive();let h='<h3>Etkinlik Balıkları</h3>';
+  L.forEach(e=>{const f=FISH[e.f],r=S.rec[e.f];h+='<div class="card"><canvas class="icf" data-f="'+e.f+'" width="24" height="12"></canvas><div class="ci"><b>'+f.n+'</b><small>'+e.h+' · '+e.e+'<br>'+(r!=null?'Rekorun: '+kgs(r)+' kg':'Henüz yakalanmadı')+'</small></div></div>'});
+  h+='<div class="dim" style="text-align:left;margin-top:4px">Etkinlik balıkları her adada nadiren çıkar. Büyüklüğü ve değeri bulunduğun adaya göre artar.</div>';
+  return h}
 function renderQ(){
   qSync();
-  let h='<h2><span>Görevler</span></h2><h3>Günlük</h3>'+S.q.d.l.map(qCard).join('')+'<h3>Haftalık</h3>'+S.q.w.l.map(qCard).join('');
+  let h='<h2><span>Görevler</span></h2>'+lsHTML()+'<h3>Günlük</h3>'+S.q.d.l.map(qCard).join('')+dBonusCard()+evHTML()+'<h3>Haftalık</h3>'+S.q.w.l.map(qCard).join('');
   h+='<h3>'+MAPS[S.map].n+'</h3>'+S.q.m[S.map].map(qCard).join('');
   h+='<h3>Haftanın Balığı</h3>'+wkHTML();
   h+='<button class="close alt" id="qx">Oltaya dön</button>';
   qC.innerHTML=h;
   qC.querySelectorAll('canvas.icf').forEach(c=>icFish(c,FISH[+c.dataset.f].c));
+  qC.querySelectorAll('[data-ls]').forEach(b=>b.onclick=lsClaim);
+  qC.querySelectorAll('[data-dbn]').forEach(b=>b.onclick=()=>{if(!dBonusReady())return;S.q.d.bn=1;S.m+=ECON[Math.min(S.mapMax,4)]*6;S.bo.xp+=10;const up=addXp(60);beep(990,.15,'triangle');pop('Günlük bonus alındı!'+(up.length?' '+up[0]:''));save();ui();renderQ()});
   qC.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>wkClaim(+b.dataset.wk));
   qC.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const q=allQ()[+b.dataset.q];if(q&&q.done&&!q.cl){q.cl=true;S.m+=q.c;const up=addXp(q.x);beep(990,.15,'triangle');if(up.length){toast=up[0];toastT=3}save();ui()}});
   $('qx').onclick=()=>qP.classList.remove('on');
@@ -1030,7 +1089,7 @@ setInterval(()=>{if(avP.classList.contains('on')){avT+=.12;drawAvPrev()}},120);
 let colTab='col',colMap=-1;
 function fmtT(s){const m=Math.floor(s/60);return m>=60?Math.floor(m/60)+' sa '+(m%60)+' dk':m+' dk'}
 function renderCol(){
-  let h='<h2><span>Günlük</span><span>'+nSp()+'/'+FISH.length+'</span></h2>';
+  let h='<h2><span>Günlük</span><span>'+nSp()+'/'+NF+'</span></h2>';
   h+='<div class="tabs2">'+[['col','Koleksiyon'],['ach','Başarımlar'],['stat','İstatistik'],['lb','Sıralama']].map(a=>'<button data-ct2="'+a[0]+'" class="'+(colTab==a[0]?'on':'')+'">'+a[1]+'</button>').join('')+'</div>';
   if(colTab=='lb'){h+=lbHTML()}else if(colTab=='col'){
     if(colMap<0||colMap>=MAPS.length)colMap=Math.min(S.map||0,MAPS.length-1);
@@ -1186,7 +1245,7 @@ shopC.addEventListener('click',e=>{
   else if(b.dataset.bo){const o=BOOST.find(q=>q.k==b.dataset.bo&&q.map==S.map);if(o&&S.m>=o.price){S.m-=o.price;if(o.id!='gold')S.bo.xp+=10;if(o.id!='xp')S.bo.gold+=10;beep(880,.12,'triangle');save();ui()}}
 });
 function shareStats(){
-  const T=S.stat,txt='Gün Batımı Oltası 🎣\nSeviye '+S.lvl+' · '+T.c+' balık · '+nSp()+'/'+FISH.length+' tür'+(T.hn?'\nEn ağır: '+T.hn+' '+kgs(T.hv)+' kg':'')+'\nSen de dene!';
+  const T=S.stat,txt='Gün Batımı Oltası 🎣\nSeviye '+S.lvl+' · '+T.c+' balık · '+nSp()+'/'+NF+' tür'+(T.hn?'\nEn ağır: '+T.hn+' '+kgs(T.hv)+' kg':'')+'\nSen de dene!';
   if(window.Android&&Android.share){Android.share(txt)}
   else if(navigator.share){navigator.share({title:'Gün Batımı Oltası',text:txt,url:location.href}).catch(()=>{})}
   else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt+'\n'+location.href).then(()=>pop('Panoya kopyalandı!')).catch(()=>pop('Kopyalanamadı'))}
@@ -1323,6 +1382,7 @@ function chestUI(){
   el.classList.toggle('rdy',rd);
   if(rd&&!S.chHint&&(S.tut|0)>=3&&st=='idle'&&!paused()){S.chHint=1;save();pop('Günlük sandığın hazır! Sol üstteki sandığa dokun')}
   el.querySelector('span').textContent=rd?'AÇ!':(l>=3600000?Math.floor(l/3600000)+'s '+pad2(Math.floor(l%3600000/60000))+'dk':Math.floor(l/60000)+':'+pad2(Math.floor(l%60000/1000)));
+  if(S.lsHint!==dkey()&&clock>12&&!lsInfo().cl&&(S.tut|0)>=3&&st=='idle'&&!paused()){S.lsHint=dkey();save();pop('Günlük giriş ödülün hazır! Görevler sekmesinden al')}
   chestIcon(el.querySelector('canvas').getContext('2d'),10);
   if(chP.classList.contains('on')&&!chAnimT){if(chRd!==rd)renderCh();else{const t2=$('chtm');if(t2)t2.textContent=hmsT(l)}}
 }
@@ -1750,7 +1810,7 @@ async function lbFetch(){
   catch(e){lbMsg='Sıralama yüklenemedi.'}
   renderIfLb();
 }
-function lbVal(r){return lbMetric=='hv'?kgs(r.hv||0)+' kg':lbMetric=='lv'?'Sv '+(r.lv||0):lbMetric=='c'?(r.c||0):(r.col||0)+'/'+FISH.length}
+function lbVal(r){return lbMetric=='hv'?kgs(r.hv||0)+' kg':lbMetric=='lv'?'Sv '+(r.lv||0):lbMetric=='c'?(r.c||0):(r.col||0)+'/'+NF}
 function lbHTML(){
   let h='<div class="tabs2">'+[['hv','En ağır'],['lv','Seviye'],['c','Yakalama'],['col','Koleksiyon']].map(a=>'<button data-lbm="'+a[0]+'" class="'+(lbMetric==a[0]?'on':'')+'">'+a[1]+'</button>').join('')+'</div>';
   h+='<div class="card"><div class="ci">Takma adın<small><input id="nick" maxlength="14" value="'+esc(S.nick||'')+'" placeholder="Balıkçı" style="width:100%;font:inherit;font-size:9px;background:#0e0a18;color:#ffe9d6;border:2px solid #4b3f72;padding:6px;box-sizing:border-box;margin-top:4px"></small></div><button data-lbn="1">KAYDET</button></div>';

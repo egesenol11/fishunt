@@ -186,7 +186,6 @@ const FISH=[
 // Tür etiketleri: s=sürü, d=dip, y=yırtıcı, k=derin/yumuşakça, n=nadir. Özel yemler bu etiketlere göre balık çeker.
 const TAGS={0:'s',1:'s',2:'y',3:'d',4:'d',5:'y',6:'y',7:'d',8:'y',9:'y',10:'k',11:'n',12:'y',13:'n',14:'k',15:'y',16:'n',17:'s',18:'s',19:'y',20:'k'};
 FISH.forEach((f,i)=>{if(!f.tg)f.tg=TAGS[i]||'s'});
-const NF=FISH.length;
 // Etkinlik balıkları (40+): koleksiyondaki tür sayısına dahil değil. Kilo ve zorluk bulunulan adaya göre ölçeklenir.
 FISH.push({n:'Kar Tanesi Balığı',lo:1.5,hi:6,pk:0,s:2,w:2.4,c:'#dff6ff',tg:'n',ev:1},{n:'Çiçek Balığı',lo:1.5,hi:6,pk:0,s:2,w:2.4,c:'#ffb3d9',tg:'n',ev:1},
  {n:'Güneş Balığı',lo:1.5,hi:6,pk:0,s:2,w:2.4,c:'#ffcf33',tg:'n',ev:1},{n:'Yaprak Balığı',lo:1.5,hi:6,pk:0,s:2,w:2.4,c:'#e08a2e',tg:'n',ev:1},
@@ -195,6 +194,13 @@ FISH.push({n:'Kar Tanesi Balığı',lo:1.5,hi:6,pk:0,s:2,w:2.4,c:'#dff6ff',tg:'n
 FISH.push({n:'Ay Işığı Levreği',lo:4,hi:12,pk:0,s:2,w:4.6,c:'#cfe9ff',tg:'n',leg:1},{n:'Mercan Kraliçesi',lo:4,hi:12,pk:0,s:2,w:4.6,c:'#ff9fe0',tg:'n',leg:1},
  {n:'Alev Kaplanı',lo:4,hi:12,pk:0,s:2,w:4.6,c:'#ff7a3c',tg:'n',leg:1},{n:'Gümüş Leviathan',lo:4,hi:12,pk:0,s:2,w:4.6,c:'#e8f2ff',tg:'n',leg:1},
  {n:'Girdabın Kalbi',lo:4,hi:12,pk:0,s:2,w:4.6,c:'#d78bff',tg:'n',leg:1});
+// Yeni türler (51-65): her adaya 3 tane. Havuzlara kademe sırasına göre serpiştirildi.
+FISH.push({n:'İstavrit',lo:.05,hi:.3,pk:48,s:.65,w:.85,c:'#9fb3c0',tg:'s'},{n:'Karagöz',lo:1,hi:5,pk:11,s:1.0,w:1.4,c:'#7e8c9a',tg:'y'},{n:'Kalkan',lo:1,hi:6,pk:14,s:1.1,w:1.5,c:'#b09a78',tg:'d'},
+ {n:'Zebra Balığı',lo:.05,hi:.3,pk:86,s:.85,w:.9,c:'#f2f2f2',tg:'s'},{n:'Kirpi Balığı',lo:1,hi:5,pk:20,s:1.3,w:1.7,c:'#d9c27a',tg:'k'},{n:'Mercan Yılanı',lo:2,hi:9,pk:17,s:1.6,w:2.4,c:'#8aa86a',tg:'d'},
+ {n:'Ateş Balığı',lo:.3,hi:2,pk:52,s:1.9,w:1.6,c:'#ff5a2a',tg:'s'},{n:'Kızıl Vatoz',lo:10,hi:60,pk:11,s:2.3,w:3.2,c:'#c05a4a',tg:'d'},{n:'Kızıl Dil Balığı',lo:5,hi:30,pk:16,s:2.6,w:3,c:'#e0703a',tg:'y'},
+ {n:'Pilot Balığı',lo:.5,hi:3,pk:40,s:3.0,w:2.2,c:'#8ab8e8',tg:'s'},{n:'Dev Barakuda',lo:15,hi:60,pk:19,s:3.3,w:4.2,c:'#7a8c9e',tg:'y'},{n:'Ay Balığı',lo:150,hi:500,pk:9,s:3.5,w:5.6,c:'#9ab0c0',tg:'d'},
+ {n:'Gölge Pisi',lo:2,hi:15,pk:53,s:3.65,w:2.6,c:'#6a5a8a',tg:'d'},{n:'Girdap Sülüğü',lo:8,hi:50,pk:34,s:3.9,w:3,c:'#a85adf',tg:'k'},{n:'Ruh Balığı',lo:20,hi:100,pk:42,s:4.15,w:3.8,c:'#bfe0ff',tg:'n'});
+const NF=FISH.filter(f=>!f.ev&&!f.leg).length;
 const EVS=[
  {f:40,t:(m,d,w)=>m==11||m<=1,e:'Şubat sonuna kadar',h:'Kış mevsimi'},
  {f:41,t:(m,d,w)=>m>=2&&m<=4,e:'Mayıs sonuna kadar',h:'İlkbahar mevsimi'},
@@ -207,19 +213,19 @@ const KM=[1,4,15,50,200],SM=[1,1.7,2.6,3.6,4.6];
 function legPick(){
   if(bossNext||nightF()<.7||Math.random()>=.02*(wxK()==2?2:1))return null;
   const i=46+S.map,b=FISH[i],r=(Math.random()+Math.random()+Math.random())/3,kg=(b.lo+(b.hi-b.lo)*r)*KM[S.map],sm=SM[S.map]*1.15;
-  return Object.assign({},b,{i,r,kg,pos:5,boss:false,s:sm,P:sm*(.75+.5*r),sz:b.w*(.8+.5*r),val:Math.max(1,Math.round(ECON[S.map]*(12+r*8)))});
+  return Object.assign({},b,{i,r,kg,pos:5,boss:false,s:sm,P:sm*(.6+.9*r),sz:b.w*(.7+.8*r),val:Math.max(1,Math.round(ECON[S.map]*(12+r*8)))});
 }
 function evPick(){
   if(bossNext)return null;const L=evActive();if(!L.length||Math.random()>=Math.min(.13,.07+.03*(L.length-1)))return null;
   const e=L[Math.floor(Math.random()*L.length)],b=FISH[e.f],r=(Math.random()+Math.random()+Math.random())/3,kg=(b.lo+(b.hi-b.lo)*r)*KM[S.map],sm=SM[S.map];
-  return Object.assign({},b,{i:e.f,r,kg,pos:4,boss:false,s:sm,P:sm*(.75+.5*r),sz:b.w*(.8+.5*r),val:Math.max(1,Math.round(ECON[S.map]*(3+r*3)))});
+  return Object.assign({},b,{i:e.f,r,kg,pos:4,boss:false,s:sm,P:sm*(.6+.9*r),sz:b.w*(.7+.8*r),val:Math.max(1,Math.round(ECON[S.map]*(3+r*3)))});
 }
 const MAPS=[
- {n:'Sakin Liman',pool:[21,0,22,1,23,2,3],boss:12,br:1,bb:1,acc:'#ffd23f',cs:0,cc:'#ffe0d4',cd:'#c98aa0',hz:'#ffc79a',cl:[[8,16,2.4,10],[18,12,1.6,70],[27,18,1.1,40],[13,10,3,100]],sun:'#ffe0a0',w1:'#2f5f8f',w2:'#0f1c33',sky:['#2a1f5c','#43307a','#6a3f82','#964b84','#c2587f','#e46b79','#f58472','#ff9d7c','#ffbf8c']},
- {n:'Mercan Koyu',pool:[24,25,17,26,4,27,5],boss:13,br:2,bb:2,acc:'#ff6f91',cs:1,cc:'#ffd1e6',cd:'#d890b0',hz:'#ffb3d1',cl:[[7,26,2,5],[15,20,3,60],[24,30,1.4,30]],sun:'#ffd0b0',w1:'#2c8aa0',w2:'#0d2f48',sky:['#4a2a6a','#7a3a7e','#a8467a','#d4577a','#f06b78','#ff8577','#ff9f7b','#ffb78a','#ffd09b']},
- {n:'Kızıl Körfez',pool:[28,18,29,6,30,7,31],boss:14,br:3,bb:3,acc:'#ff8a3c',cs:2,cc:'#ff9a6a',cd:'#5a2030',hz:'#ff9a6a',cl:[[9,22,1.8,20],[20,26,1.2,70],[28,18,2.4,110]],sun:'#ffcf6a',w1:'#8a4a5a',w2:'#2a1020',sky:['#3a1a40','#5e204a','#8a2a4a','#b8393f','#dc5237','#ee6f33','#f9902f','#ffb03a','#ffd25a']},
- {n:'Dev Okyanus',pool:[32,19,8,33,9,34,35],boss:15,br:4,bb:4,acc:'#4fd0ff',cs:3,cc:'#fff0c0',cd:'#d9a070',hz:'#ffe0a0',cl:[[6,30,1.5,0],[14,24,2.2,50],[23,34,1,90],[29,20,2,20]],sun:'#ffe9b0',w1:'#2a6a9a',w2:'#0a1c38',sky:['#1e2a5a','#2d3f78','#4a5a8a','#7a6a8a','#b0788a','#d98a80','#f0a070','#ffc080','#ffe0a0']},
- {n:'Efsane Girdap',pool:[39,36,37,20,10,38,11],boss:16,br:5,bb:5,acc:'#e65cff',cs:4,cc:'#e8b8ff',cd:'#8a5ac0',hz:'#d9a8ff',cl:[[8,24,2,10],[17,30,1.3,80],[26,22,2.6,40]],sun:'#ffc0d0',w1:'#5a3a9a',w2:'#150a30',sky:['#1a1040','#321860','#54207a','#7a2a8a','#a63a90','#d04a90','#f0608a','#ff8a8a','#ffb8a0']}];
+ {n:'Sakin Liman',pool:[21,0,51,22,1,23,52,2,53,3],boss:12,br:1,bb:1,acc:'#ffd23f',cs:0,cc:'#ffe0d4',cd:'#c98aa0',hz:'#ffc79a',cl:[[8,16,2.4,10],[18,12,1.6,70],[27,18,1.1,40],[13,10,3,100]],sun:'#ffe0a0',w1:'#2f5f8f',w2:'#0f1c33',sky:['#2a1f5c','#43307a','#6a3f82','#964b84','#c2587f','#e46b79','#f58472','#ff9d7c','#ffbf8c']},
+ {n:'Mercan Koyu',pool:[24,54,25,55,17,26,4,56,27,5],boss:13,br:2,bb:2,acc:'#ff6f91',cs:1,cc:'#ffd1e6',cd:'#d890b0',hz:'#ffb3d1',cl:[[7,26,2,5],[15,20,3,60],[24,30,1.4,30]],sun:'#ffd0b0',w1:'#2c8aa0',w2:'#0d2f48',sky:['#4a2a6a','#7a3a7e','#a8467a','#d4577a','#f06b78','#ff8577','#ff9f7b','#ffb78a','#ffd09b']},
+ {n:'Kızıl Körfez',pool:[28,57,18,29,6,58,30,59,7,31],boss:14,br:3,bb:3,acc:'#ff8a3c',cs:2,cc:'#ff9a6a',cd:'#5a2030',hz:'#ff9a6a',cl:[[9,22,1.8,20],[20,26,1.2,70],[28,18,2.4,110]],sun:'#ffcf6a',w1:'#8a4a5a',w2:'#2a1020',sky:['#3a1a40','#5e204a','#8a2a4a','#b8393f','#dc5237','#ee6f33','#f9902f','#ffb03a','#ffd25a']},
+ {n:'Dev Okyanus',pool:[32,60,19,8,61,33,62,9,34,35],boss:15,br:4,bb:4,acc:'#4fd0ff',cs:3,cc:'#fff0c0',cd:'#d9a070',hz:'#ffe0a0',cl:[[6,30,1.5,0],[14,24,2.2,50],[23,34,1,90],[29,20,2,20]],sun:'#ffe9b0',w1:'#2a6a9a',w2:'#0a1c38',sky:['#1e2a5a','#2d3f78','#4a5a8a','#7a6a8a','#b0788a','#d98a80','#f0a070','#ffc080','#ffe0a0']},
+ {n:'Efsane Girdap',pool:[39,63,36,64,37,20,65,10,38,11],boss:16,br:5,bb:5,acc:'#e65cff',cs:4,cc:'#e8b8ff',cd:'#8a5ac0',hz:'#d9a8ff',cl:[[8,24,2,10],[17,30,1.3,80],[26,22,2.6,40]],sun:'#ffc0d0',w1:'#5a3a9a',w2:'#150a30',sky:['#1a1040','#321860','#54207a','#7a2a8a','#a63a90','#d04a90','#f0608a','#ff8a8a','#ffb8a0']}];
 const CAT={
  rod:{t:'Olta',n:['Bambu olta','Fiber olta','Karbon olta','Usta olta','Titanyum olta','Kristal olta'],c:[0,120,720,3000,10800,36000],e:i=>'Kalama dayanıklılığı %'+[100,135,170,210,260,320][i]},
  reel:{t:'Makara',n:['Eski makara','Dişli makara','Hassas makara','Usta makara','Turbo makara','Elmas makara'],c:[0,110,650,2700,9700,32000],e:i=>'Çekme hızı %'+[100,130,170,220,280,350][i]},
@@ -341,9 +347,9 @@ function pick(){
   const bossOK=bossNext;
   let i,pos,boss=false,r;
   if(bossOK){i=M.boss;pos=n;boss=true;r=.5+Math.random()*.5}
-  else{const al=Math.round(S.bait/5*(n-1)),ws=[];let sbt=(S.sba&&SB_BY[S.sba]&&(S.sb[S.sba]||0)>0)?SB_BY[S.sba]:null;if(sbt&&!pool.slice(0,al+1).some(p=>FISH[p].tg===sbt.tg))sbt=null;for(let q=0;q<=al;q++)ws.push(((q>=al-2?1:0)+((sbt&&FISH[pool[q]].tg===sbt.tg)?4:0))*wxMul(FISH[pool[q]].tg));let rr=Math.random()*ws.reduce((a,b)=>a+b,0);pos=0;for(;pos<ws.length-1;pos++){rr-=ws[pos];if(rr<0)break}if(sbt){S.sb[sbt.id]--;if(S.sb[sbt.id]<=0)S.sba=null}i=pool[pos];r=(Math.random()+Math.random()+Math.random())/3;if(Math.random()<.05)r=.9+Math.random()*.1}
+  else{const al=Math.round(S.bait/5*(n-1)),ws=[];let sbt=(S.sba&&SB_BY[S.sba]&&(S.sb[S.sba]||0)>0)?SB_BY[S.sba]:null;if(sbt&&!pool.slice(0,al+1).some(p=>FISH[p].tg===sbt.tg))sbt=null;const top=Math.min(n-1,al+3);for(let q=0;q<=top;q++){const d=al-q,base=d<0?[0,.45,.2,.06][-d]:d<=2?1:.2;ws.push((base+((sbt&&q<=al&&FISH[pool[q]].tg===sbt.tg)?4:0))*wxMul(FISH[pool[q]].tg))}let rr=Math.random()*ws.reduce((a,b)=>a+b,0);pos=0;for(;pos<ws.length-1;pos++){rr-=ws[pos];if(rr<0)break}if(sbt){S.sb[sbt.id]--;if(S.sb[sbt.id]<=0)S.sba=null}i=pool[pos];r=(Math.random()+Math.random()+Math.random())/3;if(Math.random()<.05)r=.9+Math.random()*.1}
   const b=FISH[i],kg=b.lo+(b.hi-b.lo)*r;
-  return Object.assign({},b,{i,r,kg,pos,boss,P:b.s*(.75+.5*r),sz:b.w*(.8+.5*r),val:Math.max(1,Math.round(kg*b.pk*VM[S.map]))});
+  return Object.assign({},b,{i,r,kg,pos,px:boss?7:Math.round(pos*6/Math.max(1,n-1)),lucky:!boss&&pos>Math.round(S.bait/5*(n-1)),boss,P:b.s*(boss?(.75+.5*r):(.6+.9*r)),sz:b.w*(boss?(.8+.5*r):(.7+.8*r)),val:Math.max(1,Math.round(kg*b.pk*VM[S.map]))});
 }
 function end(m,sound,rt){msg=m;st='result';t=0;resT=rt||1.6;hold=false;ten=0;thr=0;sound&&beep(sound[0],sound[1],sound[2]);save();ui()}
 function update(dt){
@@ -368,9 +374,9 @@ function update(dt){
     else if(prog>=1){
       const nw=S.rec[f.i]==null,rc=!nw&&f.kg>S.rec[f.i];
       S.rec[f.i]=Math.max(S.rec[f.i]||0,f.kg);wkSync();if(f.i==S.wk.i&&f.kg>S.wk.kg)S.wk.kg=f.kg;wlSync();S.wl.c++;if(f.kg>S.wl.hv){S.wl.hv=f.kg;S.wl.hn=f.n}
-      const xp=Math.round((6+(S.map*3+f.pos)*5+f.r*8)*(f.boss?3:f.leg?2:1));pend={xp,val:f.val,i:f.i,kg:f.kg,boss:!!f.boss};
+      const xp=Math.round((6+(S.map*3+(f.px!=null?f.px:f.pos))*5+f.r*8)*(f.boss?3:f.leg?2:1));pend={xp,val:f.val,i:f.i,kg:f.kg,boss:!!f.boss};
       S.q.ns++;const qn=qEv('catch',f);{const SS=S.stat;SS.c++;SS.mc[S.map]=(SS.mc[S.map]||0)+1;if(f.kg>SS.hv){SS.hv=f.kg;SS.hn=f.n}if(f.boss)SS.b++;SS.bs=Math.max(SS.bs,S.q.ns);catHT=f.boss?2:1.2;if((S.tut|0)<3)S.tut=3}
-      const L=[];if(f.boss)L.push('BOSS BALIK!');if(f.ev)L.push('ETKİNLİK BALIĞI!');if(f.leg){L.push('EFSANE BALIK!');if(nw){const lb=ECON[S.map]*30;S.m+=lb;L.push('İlk efsane ödülü: +'+lb+' 🪙')}}if(nw)L.push('YENİ TÜR!');else if(rc)L.push('YENİ REKOR!');L.push(f.n,kgs(f.kg)+' kg');
+      const L=[];if(f.boss)L.push('BOSS BALIK!');else if(f.lucky)L.push('ŞANSLI AV!');if(f.ev)L.push('ETKİNLİK BALIĞI!');if(f.leg){L.push('EFSANE BALIK!');if(nw){const lb=ECON[S.map]*30;S.m+=lb;L.push('İlk efsane ödülü: +'+lb+' 🪙')}}if(nw)L.push('YENİ TÜR!');else if(rc)L.push('YENİ REKOR!');L.push(f.n,kgs(f.kg)+' kg');
       if(f.boss){if(S.mapMax==S.map&&S.map<4){S.mapMax=S.map+1;L.push('Yeni bölge açıldı:\n'+MAPS[S.map+1].n)}else if(S.map==4)L.push('Efsane tamamlandı!')}
       if(qn)L.push('Görev tamamlandı!');
       msg=L.join('\n');st='choice';hold=false;ten=0;thr=0;
@@ -598,7 +604,7 @@ function drawCat(){
   if(catST>0)R('#6ee7ff',cx+5,cy-1,1,2,.9);
 }
 // Başarımlar: v()=ilerleme, t=hedef, it=ödül eşya/karakter/süs id'si, xp=ödül XP
-const nSp=()=>Object.keys(S.rec).filter(k=>+k<NF).length,nBoss=()=>MAPS.filter(m=>S.rec[m.boss]!=null).length;
+const nSp=()=>Object.keys(S.rec).filter(k=>FISH[k]&&!FISH[k].ev&&!FISH[k].leg).length,nBoss=()=>MAPS.filter(m=>S.rec[m.boss]!=null).length;
 const ACH=[
  {id:'first',n:'İlk Balık',d:'İlk balığını yakala',t:1,v:()=>S.stat.c,it:'hasir_sapka',xp:30},
  {id:'c50',n:'Balık Avcısı',d:'50 balık yakala',t:50,v:()=>S.stat.c,it:'mavi_bere',xp:80},

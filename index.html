@@ -404,6 +404,7 @@ function pick(){
 }
 function end(m,sound,rt){msg=m;st='result';t=0;resT=rt||1.6;hold=false;ten=0;thr=0;sound&&beep(sound[0],sound[1],sound[2]);save();ui()}
 function update(dt){
+  pTick(dt);if(st!='fight')jmp=0;else if(jmp>0){jmp+=dt/1.05;const pp=fishPos();if(jmp>.2&&!(jf&1)){jf|=1;splash(pp.x,46,16);beep(520,.06,'triangle')}if(jmp>.2&&jmp<.85&&Math.random()<dt*30)PT.push({x:pp.x+(Math.random()-.5)*8,y:pp.y+3,vx:(Math.random()-.5)*10,vy:5,l:1});if(jmp>.85&&!(jf&2)){jf|=2;splash(pp.x,46,22);noise(.25,.08,900)}if(jmp>=1)jmp=0}
   if(st=='fight'){fvP+=((prog-pPrev)/Math.max(dt,.001)-fvP)*Math.min(1,dt*4)}else fvP=0;pPrev=prog;
   clock+=dt;t+=dt;spTick(dt);ambTick(dt);if(toastT>0)toastT-=dt;S.stat.pl+=dt;if(catHT>0)catHT-=dt;if(catST>0)catST-=dt;
   const tgT=(st=='idle'||st=='choice'||st=='result')?0:(st=='fight'?1+Math.min(1.2,ten)*.8:(st=='bite'?1+Math.abs(Math.sin(clock*9))*.15:1));tilt+=(tgT-tilt)*Math.min(1,dt*8);
@@ -412,12 +413,12 @@ function update(dt){
   else if(st=='wait'&&t>=wt){st='bite';t=0;biteT=1.0+Math.random()*.6;hT=0;beep(780,.12);buzz(40)}
   else if(st=='bite'){hT-=dt;if(hT<=0){buzz(8);hT=.22}if(t>biteT)end(I18X("Balık yemi alıp kaçtı..."),[200,.25,'sawtooth'])}
   else if(st=='fight'){
-    nthr-=dt;if(nthr<=0&&thr<=0){thr=.7;nthr=1.0+Math.random()*1.2;buzz(30)}
+    nthr-=dt;if(nthr<=0&&thr<=0){thr=.7;if(!jmp&&prog>.3&&prog<.95&&(f.boss||f.sz<3.4)&&Math.random()<(f.boss?.45:.28)){jmp=.001;jf=0}nthr=1.0+Math.random()*1.2;buzz(30)}
     if(thr>0)thr-=dt;
     const grip=step/8*GMAX[S.rod]*MOD.dm,Pc=f.P*(thr>0?1.5:1)+(hold?.5:0),ratio=grip/Pc,lm=LM[S.line]*MOD.ls,rm=RM[S.reel]*MOD.rm*MOD.rs,LB=LBR[S.line]*MOD.lb;loose=ratio<1;tf+=(Math.min(Pc,grip)-tf)*Math.min(1,dt*6);ten=tf/LB;
     
     if(ten>=.97)snapT+=dt;else snapT=Math.max(0,snapT-dt*1.5);
-    {const hz=(Math.max(0,grip/LB-1.15)*.8+Math.max(0,grip/Pc-2)*.3)*(thr>0?1.5:1);if(hz>0&&Math.random()<hz*dt)snapT+=.4}
+    {const hz=(Math.max(0,grip/LB-1.15)*.8+Math.min(3,Math.max(0,grip/(Pc+(hold?0:.5))-2))*.3)*(thr>0?1.5:1);if(hz>0&&Math.random()<hz*dt)snapT+=.4}
     if(hold){if(ratio>=1)prog+=.3*rm*(1-.72*(step-1)/7)/f.sz*dt;else prog-=.24*(1-ratio)*lm*dt}
     else prog-=(.06*f.P+(ratio<1?.24*(1-ratio)*lm:0))*dt;
     hT-=dt;if(hT<=0){let d=0,iv=.3;if(loose){d=10;iv=.11}else if(ten>.9){d=45;iv=.07}else if(ten>.6){d=28;iv=.11}else if(ten>.3){d=16;iv=.18}else if(hold){d=6;iv=.28}d=Math.round(d*(.7+f.P/4)*(thr>0?1.4:1));if(d>0)buzz(d);hT=iv}
@@ -481,7 +482,18 @@ function gear(rc,P){
 }
 function mix(a,b,u){const p=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));const A=p(a),B=p(b);return'rgb('+A.map((v,i)=>fl(v+(B[i]-v)*u)).join(',')+')'}
 function bang(cx,cy,c,s){R(c,cx-s,cy,2*s,5*s,1);R(c,cx-s,cy+6*s,2*s,2*s,1)}
-function fishPos(){const k=Math.max(0,Math.min(1,prog));return{x:fl((84+Math.sin(clock*2.2)*8)*(1-k)+46*k+(thr>0?(Math.random()-.5)*5:0)),y:fl(126*(1-k)+54*k+(thr>0?(Math.random()-.5)*3:0))}}
+let PT=[],RG=[],jmp=0,jf=0,TIPX=60;
+function splash(px,py,n){for(let q=0;q<(n||16);q++)PT.push({x:px+(Math.random()-.5)*5,y:py,vx:(Math.random()-.5)*46,vy:-(22+Math.random()*44),l:1.2});RG.push({x:px,t:0})}
+function pTick(dt){for(const p of PT){p.vy+=130*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt}PT=PT.filter(p=>p.l>0&&!(p.vy>0&&p.y>47));for(const r of RG)r.t+=dt;RG=RG.filter(r=>r.t<.75)}
+function pDraw(){for(const r of RG){const w=fl(2+r.t*30),a=Math.max(0,1-r.t/.75)*.8;for(let i=-w;i<=w;i+=3)R('#e6f4ff',r.x+i,47+(Math.abs(i)>w*.6?-1:0),2,1,a);R('#e6f4ff',r.x-w,46,1,1,a);R('#e6f4ff',r.x+w,46,1,1,a)}for(const p of PT)R(p.l>.6?'#ffffff':'#bfe0ff',p.x,p.y,1,p.vy<-10?2:1,Math.min(1,p.l*2))}
+function fishPos(){const k=Math.max(0,Math.min(1,prog)),rx=Math.min(24,fl(4+f.sz*2.4)),run=(thr>0||loose)?1:0,xm=W-rx-3;
+ const ex=Math.min(xm,TIPX+8+rx),sx=Math.min(xm,88);let bx=sx*(1-k)+ex*k,by=126*(1-k)+54*k;
+ const am=(.35+.65*(1-k))*(f.boss?1.3:1);
+ bx+=Math.sin(clock*1.3+f.i)*9*am+Math.sin(clock*3.1+f.i*2)*4*am+(run?Math.sin(clock*9)*4:0);
+ by+=Math.sin(clock*1.7+f.i*3)*4*(1-k*.4)+(run?Math.sin(clock*11)*2:0);
+ bx=Math.max(40+rx,Math.min(xm,bx));
+ if(jmp>0){const u=jmp,s=Math.min(1,u*5,(1-u)*5),hgt=(f.boss?24:17)*4*u*(1-u);by=by+(47-by)*s-hgt}
+ return{x:fl(bx),y:fl(by)}}
 // ---- BALIK ŞEKİLLERİ: her tür kendi silüetine sahip; sprite hücre ızgarası, döndürülerek çizilir
 const FSH=[['slim'],['fus'],['fus','dorsal'],['deep'],['stocky'],['torp'],['shark'],['angler'],['bill'],['bill','big'],['squid'],['dragon'],['fus','dorsal'],['deep','crest'],['dragon'],['dragon','crest'],['dragon','horn'],['parrot'],['fus','stripe'],['torp'],['eel','dorsal'],['slim'],['fus','barb'],['fus'],['round','stripe'],['tall'],['squid','cuttle'],['pike'],['fus','spot'],['eel'],['octo'],['sturg'],['flyer'],['ray'],['octo','big'],['bill','sail'],['fus','ghost'],['sturg'],['deep','teeth'],['fus','lamp'],['round','spot'],['tall','spot'],['sun'],['tall','stripe'],['fus','stripe'],['star'],['fus','glow'],['deep','crest'],['torp','stripe'],['dragon','glow'],['orb'],['slim','stripe'],['deep','stripe'],['flat'],['fus','stripe'],['puffer'],['eel','stripe'],['lion'],['ray','tail'],['flat'],['fus','stripe'],['pike'],['sun'],['flat','spot'],['leech'],['fus','ghost']];
 function mkSpr(rx,ry){
@@ -868,11 +880,12 @@ function draw(){
   
   if(NF>0)R('#0a1030',-3,-3,W+6,H+6,NF*.36);if(WK>=1)R('#3a4a60',-3,-3,W+6,H+6,WK==2?.2:.09);if(WK==3){for(let i=0;i<40;i++){const sx=((i*37+Math.sin(clock*.8+i)*5+clock*4)%(W+8))-4,sy=(i*61+clock*16*(.6+(i%3)*.3))%H;R('#ffffff',sx,sy,i%4==0?2:1,i%4==0?2:1,.85)}}if(WK==2){for(let i=0;i<46;i++){const rx=((i*29+clock*14)%(W+12))-6,ry=(i*53+clock*120)%H;R('#bcd8f4',rx,ry,1,3,.5)}}
   const tn=Math.min(1,ten),tl=tilt,tx=fl(tl<=1?26+12*tl:38+8*(tl-1)/.8),ty=fl(tl<=1?6+20*tl:26+8*(tl-1)/.8);
-  let tgt=null;
+  let tgt=null;TIPX=tx;
   if(st=='cast'){const kk=Math.min(1,t/.55);tgt={x:fl(tx+(REST.x-tx)*kk),y:fl(ty+(REST.y-ty)*kk-Math.sin(kk*Math.PI)*20)}}
   else if(st=='wait'||st=='bite'){const bj=st=='bite';tgt={x:REST.x+(bj?fl(Math.sin(clock*17)*1.6):0),y:REST.y+(bj?1+fl(Math.abs(Math.sin(clock*9))*4):fl(Math.sin(clock*2)*.9))}}
-  else if(st=='fight'){const fp=fishPos();tgt=drawFish(fp,f,fishTh());R('#e8e8f0',tgt.x-1,tgt.y,1,1);R('#a0a0b8',tgt.x-1,tgt.y+1,1,1)}
+  else if(st=='fight'){const fp=fishPos();tgt=drawFish(fp,f,jmp>0?(.5-jmp)*2.2:fishTh());R('#e8e8f0',tgt.x-1,tgt.y,1,1);R('#a0a0b8',tgt.x-1,tgt.y+1,1,1)}
   const isF=st=='fight';
+  pDraw();
   if(isF&&f.boss)R('#5a0a14',-3,-3,W+6,H+6,.10+.06*Math.sin(clock*4));
   gear(R,{b:[av.rx,av.ry],c:[fl((av.rx+tx)/2+2+2*Math.min(tl,1.5)),fl((av.ry+ty)/2-3*Math.min(tl,1)+(isF?tn*6:0))],t:[tx,ty],reel:[av.rx,av.ry+3],bend:bendS,ext:1.6,e:tgt?[tgt.x,tgt.y]:null,
     mdy:isF?(1-Math.min(1,ten))*5:3,m:[0,0],bob:tgt&&!isF,lc:isF&&ten>.9?'#ff9a9a':null});

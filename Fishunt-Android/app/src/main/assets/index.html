@@ -400,7 +400,7 @@ function collect(){netTick();const n=fl(S.net.f);if(n<1)return;S.m+=n*netVal();S
 let K=4;
 function rs(){const dpr=window.devicePixelRatio||1,avail=$('app').clientWidth;K=Math.max(1,fl(avail*dpr/W));cv.width=W*K;cv.height=H*K;cv.style.width=(W*K/dpr)+'px';cv.style.height=(H*K/dpr)+'px'}
 addEventListener('resize',rs);rs();
-let titleOn=false,fvP=0,pPrev=0;function fishTh(){return Math.max(-.85,Math.min(.85,fvP*5))+Math.sin(clock*8)*.1*Math.min(1,ten)}
+let lowT=0,titleOn=false,fvP=0,pPrev=0;function fishTh(){return Math.max(-.85,Math.min(.85,fvP*5))+Math.sin(clock*8)*.1*Math.min(1,ten)}
 let fhPrev=false,st='idle',t=0,wt=0,f=null,prog=0,ten=0,thr=0,nthr=1,hold=false,msg='',clock=0,step=3,lastLbl='',hintS='',msgS='',hintFight='',pend=null,resT=1.6,snapT=0,loose=false,tilt=0,biteT=1.5,bendS=0,hT=0,bossNext=false,tf=0;
 const REST={x:83,y:80};
 function kgs(k){return(k<1?k.toFixed(2):k<10?k.toFixed(1):''+Math.round(k)).replace('.',EN?'.':',')}
@@ -418,6 +418,7 @@ function pick(){
 }
 function end(m,sound,rt){msg=m;st='result';t=0;resT=rt||1.6;hold=false;ten=0;thr=0;sound&&beep(sound[0],sound[1],sound[2]);save();ui()}
 function update(dt){
+  if(st!='fight')lowT=0;
   if(st!='fight'){bsK='';bsD=0;bsT=3.5+Math.random()*3}else if(f.boss&&BSP[f.i]){
     if(bsK=='slack'&&bsD>0){prog=Math.max(0,Math.min(prog,slP));slP=prog-.06*dt}
     if(bsD>0){bsD-=dt;if(bsD<=0){if(bsK=='slack'&&step/8*GMAX[S.rod]*MOD.dm/(LBR[S.line]*MOD.lb)>.7){snapT+=.45;noise(.2,.08,500)}bsK=''}}
@@ -438,11 +439,12 @@ function update(dt){
     const weakB=f.boss&&S.rod<MAPS[S.map].br,grip=step/8*GMAX[S.rod]*MOD.dm*(weakB?.45:1),Pc=f.P*(thr>0?1.5:1)+(hold?.5:0),ratio=grip/Pc,lm=LM[S.line]*MOD.ls,rm=RM[S.reel]*MOD.rm*MOD.rs,LB=LBR[S.line]*MOD.lb*(1+pas('snap')*1.5);loose=ratio<1;tf+=(Math.min(Pc,grip)-tf)*Math.min(1,dt*6);ten=tf/LB;
     
     if(ten>=.97)snapT+=dt;else snapT=Math.max(0,snapT-dt*1.5);
+    if(ratio<1)lowT+=dt;else lowT=Math.max(0,lowT-dt*2);
     {const hz=(Math.max(0,grip/LB-1.15)*.8+Math.min(3,Math.max(0,grip/(Pc+(hold?0:.5))-2))*.3)*(thr>0?1.5:1);if(hz>0&&Math.random()<hz*dt)snapT+=.4}
     if(hold){if(ratio>=1)prog+=.3*rm*(1+pas('reel'))*(1-.72*(step-1)/7)/f.sz*dt;else prog-=.24*(1-ratio)*lm*dt}
     else prog-=(.06*f.P+(ratio<1?.24*(1-ratio)*lm:0))*dt;
-    hT-=dt;if(hT<=0){let d=0,iv=.3;if(loose){d=10;iv=.11}else if(ten>.9){d=45;iv=.07}else if(ten>.6){d=28;iv=.11}else if(ten>.3){d=16;iv=.18}else if(hold){d=6;iv=.28}d=Math.round(d*(.7+f.P/4)*(thr>0?1.4:1));if(d>0)buzz(d);hT=iv}
-    hintFight=ten>.85?I18X("▼ ÇOK SIKI!"):(ratio<1?I18X("▲ BALIK KAÇIYOR!"):(grip>Pc*2&&step>1?I18X("▼ Fazla sert"):''));
+    hT-=dt;if(hT<=0){let d=0,iv=.3;if(loose){d=10;iv=.11}else if(ten>.9){d=45;iv=.07}else if(ten>.6){d=28;iv=.11}else if(ten>.3){d=16;iv=.18}else if(hold){d=6;iv=.28}d=Math.round(d*.6*(.7+f.P/4)*(thr>0?1.4:1));if(d>0)buzz(d);hT=iv*2.2}
+    hintFight=ten>.85?I18X("▼ ÇOK SIKI!"):(ratio<1&&lowT>1.1?I18X("▲ BALIK KAÇIYOR!"):(grip>Pc*2&&step>1?I18X("▼ Fazla sert"):''));
     if(f.boss&&weakB)hintFight=I18X("Olta bu boss için çok zayıf!");else if(f.boss&&t<2.5)hintFight=I18X("BOSS BALIĞI!");if(bsD>0&&bsK=='ink')hintFight=I18X("MÜREKKEP! Bar gizli, hissederek çek");if(bsD>0&&bsK=='slack')hintFight=I18X("MİSİNA GEVŞEDİ! Kalamayı gevşet!");
     if(snapT>.35){S.q.ns=0;S.stat.sn++;catST=1.2;qEv('snap');end(I18X("Misina koptu!"),[120,.3,'sawtooth']);tip('snap',I18X("İpucu: Çubuk kırmızıya yaklaşınca kalamayı AŞAĞI çek; balık misina alırken YUKARI."))}
     else if(prog>=1){
@@ -514,8 +516,8 @@ function pDraw(){for(const r of RG){const w=fl(2+r.t*30),a=Math.max(0,1-r.t/.75)
 function fishPos(){const k=Math.max(0,Math.min(1,prog)),rx=Math.min(24,fl(4+f.sz*2.4)),run=(thr>0||loose)?1:0,xm=W-rx-3;
  const ex=Math.min(xm,TIPX+8+rx),sx=Math.min(xm,88);let bx=sx*(1-k)+ex*k,by=126*(1-k)+54*k;
  const am=(.35+.65*(1-k))*(f.boss?1.3:1);
- bx+=Math.sin(clock*1.3+f.i)*9*am+Math.sin(clock*3.1+f.i*2)*4*am+(run?Math.sin(clock*9)*4:0)+Math.sin(clock*13+f.i)*k*k*4;
- by+=Math.sin(clock*1.7+f.i*3)*4*(1-k*.4)+Math.sin(clock*15)*k*k*2+(run?Math.sin(clock*11)*2:0);
+ bx+=Math.sin(clock*1.3+f.i)*9*am+Math.sin(clock*3.1+f.i*2)*4*am+(run?Math.sin(clock*6)*3:0)+Math.sin(clock*8+f.i)*k*k*2;
+ by+=Math.sin(clock*1.7+f.i*3)*4*(1-k*.4)+Math.sin(clock*9)*k*k*1+(run?Math.sin(clock*7)*1.2:0);
  bx=Math.max(40+rx,Math.min(xm,bx));
  if(jmp>0){const u=jmp,s=Math.min(1,u*5,(1-u)*5),hgt=(f.boss?24:17)*4*u*(1-u);by=by+(47-by)*s-hgt;bx+=(Math.min(xm,Math.max(bx,70+rx*.3))-bx)*Math.min(1,u*4)}
  return{x:fl(bx),y:fl(by)}}
@@ -917,7 +919,7 @@ function draw(){
   if(st=='bite'&&fl(clock*8)%2)bang(REST.x,REST.y-16,'#ffd23f',2);
   if(isF&&thr>0)bang(tx+8,ty-10,'#ff6b6b',2);
   if(isF){
-    const jt=ten>.8?Math.min(1,(ten-.8)/.2):0,jx=jt?fl((Math.random()*2-1)*(1+jt*2)):0,jy=jt?fl((Math.random()*2-1)*(1+jt)):0;x.translate(jx,jy);
+    const jt=ten>.8?Math.min(1,(ten-.8)/.2):0,jx=jt?fl(Math.sin(clock*14)*(.4+jt*.8)):0,jy=0;x.translate(jx,jy);
     R('#0e0a18',9,5,102,10);R('#2a2340',10,6,100,8);R('#7bd88f',10,6,50,8,.22);R('#f2c14e',60,6,30,8,.22);R('#ff4d4d',90,6,20,8,.22);
     const c=loose?(fl(clock*8)%2?'#f2a03c':'#ffd08a'):ten<=.5?'#7bd88f':ten<=.8?'#f2c14e':(fl(clock*12)%2?'#ff4d4d':'#ff9a9a');
     R(c,10,6,fl(100*Math.min(1,ten)),8);{const dm=Math.min(1,step/8*GMAX[S.rod]*MOD.dm/(LBR[S.line]*MOD.lb));R(dm>=1?'#ff4d4d':'#ffffff',10+fl(dm*98),4,2,12)}x.translate(-jx,-jy);

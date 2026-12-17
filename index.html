@@ -2069,7 +2069,7 @@ initGear();paint();ui();
 {const T=document.getElementById('title');titleOn=true;
  const sp=fishSpr(1,14,5,'#ffa24a',false),cg=document.getElementById('tfish').getContext('2d');cg.clearRect(0,0,60,24);
  for(let yy=0;yy<sp.h;yy++)for(let xx=0;xx<sp.w;xx++){const q=sp.g[yy][xx];if(q){cg.fillStyle=q;cg.fillRect(xx-sp.ox+30,yy-sp.oy+12,1,1)}}
- const pb=document.getElementById('tplay'),inf=document.getElementById('tinfo');
+ const pb=document.getElementById('tplay'),inf=document.getElementById('tinfo');document.querySelector('#title h1').innerHTML=(typeof EN!='undefined'&&EN)?'SUNSET<br>FISHING':'GÜN BATIMI<br>OLTASI';
  const fresh=(S.stat.pl||0)<5&&!S.stat.c;pb.textContent=fresh?I18X("BAŞLA"):I18X("DEVAM ET");
  inf.textContent=fresh?'':(I18X("Sv {1}  •  🪙 {2}",[S.lvl,S.m]));
  pb.onclick=()=>{titleOn=false;T.classList.add('off');tutUI()};

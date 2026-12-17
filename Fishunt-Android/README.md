@@ -28,3 +28,11 @@ Günlük sandıktaki "REKLAM İZLE" AdMob ödüllü reklam gösterir; reklam bit
 - `AndroidManifest.xml` -> `com.google.android.gms.ads.APPLICATION_ID` (AdMob uygulama kimliği)
 - `MainActivity.kt` -> `adUnit` (ödüllü reklam birimi kimliği)
 Play Console'da "Reklam kimliği" ve Veri güvenliği formunu reklam kullandığına göre doldur.
+
+## Play Store için imzalı AAB (bir kez kurulum)
+1. Yükleme anahtarı üret (kendi bilgisayarında, JDK ile):
+   `keytool -genkeypair -v -keystore fishunt-upload.jks -alias fishunt -keyalg RSA -keysize 2048 -validity 10000`
+   Dosyayı ve şifreyi güvenli yerde yedekle.
+2. GitHub > Settings > Secrets and variables > Actions: `KEYSTORE_BASE64` (dosyanın base64'ü: `base64 -w0 fishunt-upload.jks`), `KEYSTORE_PASSWORD`, `KEY_ALIAS` (fishunt), `KEY_PASSWORD`.
+3. `git tag v1.0.0 && git push origin v1.0.0` (android-app dalından) — Actions > "Play AAB (release)" çalışır. Çıkan `Fishunt-release-aab` dosyasını Play Console'a yükle (Play App Signing açık olsun).
+4. Her yeni sürümde `app/build.gradle.kts` içinde `versionCode` değerini artır.

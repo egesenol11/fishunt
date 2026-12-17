@@ -170,6 +170,7 @@ button.gemb2{background:#2fd0e8;color:#06232b}
 .gpr{display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:center}
 .gpo{text-decoration:line-through;opacity:.6;font-size:8px}.gpn{color:#ffd23f;font-size:10px}
 .gbd{display:inline-block;background:#ffd23f;color:#2a1020;font-size:8px;padding:1px 4px;margin-left:4px}.gbd.g50{background:#ff6b6b;color:#fff;margin:4px 0 0}
+button,canvas,.ov{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 </style>
 </head>
 <body>
@@ -333,6 +334,8 @@ function ambTick(dt){
   if(st=='fight'&&hold){AMB.k-=dt;if(AMB.k<=0){AMB.k=Math.max(.05,.17-.11*Math.min(1,ten));tone(170+Math.min(1,ten)*280,.025,'square',.012)}}
 }
 function beep(f,d,ty){if(S.set.snd)tone(f,d,ty||'square',.04)}
+var _hv=null;
+function hapSync(){const on=!!S.set.vib;if(_hv===on)return;_hv=on;try{if(window.Android&&Android.setVibration)Android.setVibration(on);if(!on&&navigator.vibrate)navigator.vibrate(0)}catch(e){}}
 function buzz(n){try{if(!S.set.vib)return;if(window.Android&&Android.vibrate){Android.vibrate(Array.isArray(n)?n[0]:n)}else if(navigator.vibrate)navigator.vibrate(n)}catch(e){}}
 const NOTES=[261.6,329.6,392,440,392,329.6,293.7,349.2];let mt=null,mi=0;
 const BOSSN=[220,261.6,329.6,261.6,246.9,293.7,349.2,293.7];let mb=0;
@@ -1052,7 +1055,7 @@ function preview(cvs){
 let tab='eq';
 function ui(){
   qSync();netTick();
-  achCheck();lbPush(false);$('money').innerHTML='<i class="coin"></i>'+S.m+' <span style="opacity:.7;font-size:8px">'+CUR[S.map]+'</span>';$('lvt').textContent=I18X("Sv {1}",[S.lvl]);gemUI();$('xpf').style.width=Math.min(100,S.xp/need(S.lvl)*100)+'%';
+  achCheck();lbPush(false);$('money').innerHTML='<i class="coin"></i>'+S.m+' <span style="opacity:.7;font-size:8px">'+CUR[S.map]+'</span>';$('lvt').textContent=I18X("Sv {1}",[S.lvl]);gemUI();hapSync();$('xpf').style.width=Math.min(100,S.xp/need(S.lvl)*100)+'%';
   const vq=[...S.q.d.l,...S.q.w.l,...(S.q.m[S.map]||[])];$('colb').classList.toggle('dot',vq.some(q=>q.done&&!q.cl)||wkClaimable()||!lsInfo().cl||dBonusReady()||ACH.some(a=>S.achN[a.id]&&!S.ach[a.id]));{const cl=catLv();if(lastCat>=0&&cl>lastCat)pop(I18X("{1} sana yaklaştı!",[catNm()]));lastCat=cl}
   const N=S.net;$('nb').querySelector('span').textContent=N.lvl?I18X("AĞ {1}",[fl(N.f)]):I18X("AĞ");$('nb').classList.toggle('dot',N.lvl>0&&N.f>=NETS[N.lvl-1].cap*.999);
   if(shopP.classList.contains('on'))renderShop();
@@ -2222,6 +2225,7 @@ function openGem(){openOv(document.getElementById('gemP'),renderGem)}
  gemUI()})();
 function achGem(a){const x=a.xp|0;return x<100?3:x<200?4:x<300?5:x<450?7:x<600?9:10}
 
+document.addEventListener('contextmenu',e=>e.preventDefault());
 </script>
 </body>
 </html>

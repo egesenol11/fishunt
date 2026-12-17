@@ -35,6 +35,18 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.launch
+import com.android.billingclient.api.AcknowledgePurchaseParams
+import com.android.billingclient.api.BillingClient
+import com.android.billingclient.api.BillingClientStateListener
+import com.android.billingclient.api.BillingFlowParams
+import com.android.billingclient.api.BillingResult
+import com.android.billingclient.api.ConsumeParams
+import com.android.billingclient.api.PendingPurchasesParams
+import com.android.billingclient.api.Purchase
+import com.android.billingclient.api.PurchasesUpdatedListener
+import com.android.billingclient.api.ProductDetails
+import com.android.billingclient.api.QueryProductDetailsParams
+import com.android.billingclient.api.QueryPurchasesParams
 import org.json.JSONObject
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
@@ -56,6 +68,92 @@ class MainActivity : AppCompatActivity() {
         web.evaluateJavascript("window.__gsi&&window.__gsi(${JSONObject.quote(token)},${JSONObject.quote(err)})", null)
     }
     private var loadingAd = false
+    @Volatile private var vibOn = true
+
+    // ---- Google Play Faturalandırma (uygulama içi satın alma) ----
+    // Ürün kimlikleri Play Console > Uygulama içi ürünler'de aynen bu adlarla açılmalı.
+    private val skus = listOf("fh_starter", "fh_gem_50", "fh_gem_150", "fh_gem_400", "fh_gem_1000")
+    private val oneTime = setOf("fh_starter")          // tek seferlik: tüketilmez, onaylanır (acknowledge)
+    private var billing: BillingClient? = null
+    private val details = HashMap<String, ProductDetails>()
+    private var pageReady = false
+    private val pendingJs = ArrayList<String>()
+
+    private fun js(code: String) {
+        runOnUiThread { if (pageReady) web.evaluateJavascript(code, null) else pendingJs.add(code) }
+    }
+    private fun iapResult(sku: String, ok: Boolean, msg: String) {
+        js("window.__iapResult&&window.__iapResult(${JSONObject.quote(sku)},$ok,${JSONObject.quote(msg)})")
+    }
+    private fun sendPrices() {
+        val o = JSONObject()
+        details.forEach { (k, d) -> d.oneTimePurchaseOfferDetails?.let { o.put(k, it.formattedPrice) } }
+        js("window.__iapPrices&&window.__iapPrices(${JSONObject.quote(o.toString())})")
+    }
+
+    private val purchasesListener = PurchasesUpdatedListener { r, list ->
+        when (r.responseCode) {
+            BillingClient.BillingResponseCode.OK -> list?.forEach { handlePurchase(it, true) }
+            BillingClient.BillingResponseCode.USER_CANCELED -> iapResult(lastSku, false, "")
+            BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> { queryOwned(); iapResult(lastSku, false, "Bu ürün zaten sahipsin") }
+            else -> iapResult(lastSku, false, "Satın alma tamamlanamadı")
+        }
+    }
+    private var lastSku = ""
+
+    private fun handlePurchase(p: Purchase, fresh: Boolean) {
+        val bc = billing ?: return
+        val sku = p.products.firstOrNull() ?: return
+        if (p.purchaseState == Purchase.PurchaseState.PENDING) {
+            if (fresh) iapResult(sku, false, "Ödeme onay bekliyor. Onaylanınca ürün eklenecek.")
+            return
+        }
+        if (p.purchaseState != Purchase.PurchaseState.PURCHASED) return
+        if (sku in oneTime) {
+            if (!p.isAcknowledged) {
+                bc.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build()) { r ->
+                    if (r.responseCode == BillingClient.BillingResponseCode.OK) iapResult(sku, true, "")
+                }
+            }
+        } else {
+            // Önce oyuna ver, sonra tüket. Tüketme başarısız olursa bir sonraki açılışta tekrar denenir.
+            iapResult(sku, true, "")
+            bc.consumeAsync(ConsumeParams.newBuilder().setPurchaseToken(p.purchaseToken).build()) { _, _ -> }
+        }
+    }
+
+    private fun queryOwned() {
+        val bc = billing ?: return
+        if (!bc.isReady) return
+        bc.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()) { r, list ->
+            if (r.responseCode == BillingClient.BillingResponseCode.OK) list.forEach { handlePurchase(it, false) }
+        }
+    }
+
+    private fun connectBilling() {
+        if (billing?.isReady == true) return
+        val bc = billing ?: BillingClient.newBuilder(this)
+            .setListener(purchasesListener)
+            .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+            .enableAutoServiceReconnection()
+            .build().also { billing = it }
+        bc.startConnection(object : BillingClientStateListener {
+            override fun onBillingSetupFinished(r: BillingResult) {
+                if (r.responseCode != BillingClient.BillingResponseCode.OK) return
+                val q = QueryProductDetailsParams.newBuilder().setProductList(skus.map {
+                    QueryProductDetailsParams.Product.newBuilder().setProductId(it).setProductType(BillingClient.ProductType.INAPP).build()
+                }).build()
+                bc.queryProductDetailsAsync(q) { res, result ->
+                    if (res.responseCode == BillingClient.BillingResponseCode.OK) {
+                        result.productDetailsList.forEach { details[it.productId] = it }
+                        sendPrices()
+                    }
+                }
+                queryOwned()
+            }
+            override fun onBillingServiceDisconnected() {}
+        })
+    }
 
     // YAYIN ÖNCESİ: bunu kendi AdMob ödüllü reklam birimi kimliğinle değiştir (şu an Google'ın TEST kimliği).
     private val adUnit = "ca-app-pub-3940256099942544/5224354917"
@@ -79,12 +177,20 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         MobileAds.initialize(this) {}
         loadAd()
+        connectBilling()
 
         val loader = WebViewAssetLoader.Builder()
             .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
 
-        web = WebView(this).apply {
+        web = object : WebView(this) {
+            // Sistem dokunma/uzun basma titreşimlerini tamamen kapat: titreşim sadece oyunun kendi ayarıyla çalışır
+            override fun performHapticFeedback(feedbackConstant: Int): Boolean = false
+            override fun performHapticFeedback(feedbackConstant: Int, flags: Int): Boolean = false
+        }.apply {
+            isHapticFeedbackEnabled = false
+            isLongClickable = false
+            setOnLongClickListener { true }
             setBackgroundColor(Color.parseColor("#1A1626"))
             overScrollMode = View.OVER_SCROLL_NEVER
             settings.apply {
@@ -99,6 +205,12 @@ class MainActivity : AppCompatActivity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? =
                     loader.shouldInterceptRequest(r.url)
+                override fun onPageFinished(v: WebView, url: String?) {
+                    pageReady = true
+                    pendingJs.forEach { v.evaluateJavascript(it, null) }
+                    pendingJs.clear()
+                    if (details.isNotEmpty()) sendPrices()
+                }
             }
             addJavascriptInterface(Bridge(), "Android")
             loadUrl("https://appassets.androidplatform.net/index.html")
@@ -107,11 +219,12 @@ class MainActivity : AppCompatActivity() {
 
         // Çentik / sistem çubukları: oyun zaten env(safe-area-inset-*) kullanıyor, WebView'a boşluk veriyoruz.
         ViewCompat.setOnApplyWindowInsetsListener(web) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val bars = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             WindowInsetsCompat.CONSUMED
         }
         WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
+        hideBars()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -126,6 +239,27 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
+    private fun cancelVibration() {
+        try {
+            val v: Vibrator? = if (Build.VERSION.SDK_INT >= 31)
+                (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+            else @Suppress("DEPRECATION") (getSystemService(Context.VIBRATOR_SERVICE) as Vibrator)
+            v?.cancel()
+        } catch (e: Exception) {}
+    }
+
+    // Tam ekran: saat, bildirim ve gezinme çubuğu gizli; kenardan kaydırınca geçici görünür.
+    private fun hideBars() {
+        val c = WindowInsetsControllerCompat(window, window.decorView)
+        c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        c.hide(WindowInsetsCompat.Type.systemBars())
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideBars()
+    }
+
     override fun onPause() {
         super.onPause()
         web.onPause()
@@ -136,6 +270,8 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         web.onResume()
         web.resumeTimers()
+        connectBilling()
+        queryOwned()
     }
 
     override fun onDestroy() {
@@ -146,6 +282,7 @@ class MainActivity : AppCompatActivity() {
     inner class Bridge {
         @JavascriptInterface
         fun vibrate(ms: Int) {
+            if (!vibOn) return
             val d = ms.coerceIn(1, 500).toLong()
             val v: Vibrator? = if (Build.VERSION.SDK_INT >= 31)
                 (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
@@ -213,6 +350,29 @@ class MainActivity : AppCompatActivity() {
                     override fun onAdFailedToShowFullScreenContent(e: AdError) { rewarded = null; adResult(true); loadAd() }
                 }
                 ad.show(this@MainActivity) { earned = true }
+            }
+        }
+
+        @JavascriptInterface
+        fun setVibration(on: Boolean) {
+            vibOn = on
+            if (!on) cancelVibration()
+        }
+
+        @JavascriptInterface
+        fun buyProduct(sku: String) {
+            runOnUiThread {
+                lastSku = sku
+                val bc = billing
+                val d = details[sku]
+                if (bc == null || !bc.isReady || d == null) {
+                    connectBilling()
+                    iapResult(sku, false, "Google Play şu an kullanılamıyor, biraz sonra tekrar dene")
+                    return@runOnUiThread
+                }
+                val pr = BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(d).build()
+                val r = bc.launchBillingFlow(this@MainActivity, BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(pr)).build())
+                if (r.responseCode != BillingClient.BillingResponseCode.OK) iapResult(sku, false, "Satın alma başlatılamadı")
             }
         }
 

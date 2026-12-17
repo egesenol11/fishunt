@@ -14,6 +14,17 @@ android {
         }
     }
 
+    // Play'e yüklenecek imza (yükleme anahtarı): GitHub Secrets'tan gelir. Yoksa release imzasız derlenir.
+    val upKs = System.getenv("KEYSTORE_FILE")
+    if (upKs != null && file(upKs).exists()) {
+        signingConfigs.create("upload") {
+            storeFile = file(upKs)
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("KEY_ALIAS")
+            keyPassword = System.getenv("KEY_PASSWORD")
+        }
+    }
+
     namespace = "com.fishunt.game"
     compileSdk = 36
 
@@ -27,6 +38,7 @@ android {
 
     buildTypes {
         release {
+            signingConfigs.findByName("upload")?.let { signingConfig = it }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -52,4 +64,5 @@ dependencies {
     implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.0")
+    implementation("com.android.billingclient:billing-ktx:8.0.0")
 }

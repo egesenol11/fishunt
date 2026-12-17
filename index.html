@@ -38,7 +38,7 @@ canvas{display:block;touch-action:none;image-rendering:pixelated;image-rendering
 #ctl{display:flex;justify-content:space-between;align-items:center;height:170px;padding:0 12px;box-sizing:border-box}
 #ctl.left{flex-direction:row-reverse}
 #sl{position:relative;width:64px;height:150px;background:var(--card) repeating-linear-gradient(to top,transparent 0,transparent calc(12.5% - 2px),var(--edge) calc(12.5% - 2px),var(--edge) 12.5%);border:4px solid var(--edge);touch-action:none;overflow:hidden;--v:.2;box-shadow:0 5px 0 var(--edge);flex:none}
-#fill{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,#7bd88f,#f2c14e,#ff6b6b);opacity:.55}
+#fill{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,#3fcf6b 0.0% 10.9%,#0e0a18 10.9% 12.5%,#7bd84f 12.5% 23.4%,#0e0a18 23.4% 25.0%,#b8dc3c 25.0% 35.9%,#0e0a18 35.9% 37.5%,#f2e03c 37.5% 48.4%,#0e0a18 48.4% 50.0%,#f2b53c 50.0% 60.9%,#0e0a18 60.9% 62.5%,#f28a3c 62.5% 73.4%,#0e0a18 73.4% 75.0%,#f2603c 75.0% 85.9%,#0e0a18 85.9% 87.5%,#e8344a 87.5% 98.4%,#0e0a18 98.4% 100.0%);background-repeat:no-repeat;background-position:bottom;opacity:.95}
 #thumb{position:absolute;left:3px;right:3px;height:22px;background:#fff;border:3px solid var(--edge);bottom:calc(var(--v)*(100% - 22px));box-sizing:border-box;color:#2a1020;font-size:10px;display:flex;align-items:center;justify-content:center}
 #sl b{position:absolute;left:0;right:0;text-align:center;font-size:7px;opacity:.85;font-weight:400;z-index:2}
 #mid{display:flex;gap:8px;width:100%;padding:0 8px;box-sizing:border-box;height:44px;align-items:center}
@@ -963,7 +963,7 @@ reelEl.addEventListener('pointerdown',e=>{e.preventDefault();reelEl.setPointerCa
 ['pointerup','pointercancel'].forEach(n=>reelEl.addEventListener(n,()=>{hold=false;reelEl.classList.remove('on')}));
 reelEl.addEventListener('contextmenu',e=>e.preventDefault());
 let drag=false;
-function paint(){sl.style.setProperty('--v',(step-1)/7);fill.style.height=(step/8*100)+'%';sn.textContent=step}
+function paint(){sl.style.setProperty('--v',(step-1)/7);fill.style.height=(step/8*100)+'%';fill.style.backgroundSize='100% '+(800/step)+'%';sn.textContent=step}
 function setStep(e){const r=sl.getBoundingClientRect(),s=Math.max(1,Math.min(8,8-fl((e.clientY-r.top)/r.height*8)));if(s!==step){step=s;paint();buzz(5);beep(500+s*40,.03)}}
 sl.addEventListener('pointerdown',e=>{e.preventDefault();sl.setPointerCapture(e.pointerId);drag=true;setStep(e)});
 sl.addEventListener('pointermove',e=>{if(drag)setStep(e)});

@@ -212,6 +212,32 @@ h3{text-shadow:0 2px 0 #5a2a50}
 @media (max-height:600px){#title{padding-top:calc(16px + env(safe-area-inset-top,0px));gap:7px}#title h1{font-size:20px}#title #tfish{width:120px;height:48px}#title button{min-height:42px}}
 .ov>div>h2:first-child,.ov>div>.stk{background:#0e091c}
 #ctl{height:163px}html.br #ctl{height:133px}
+/* ===== YERLEŞİM: çerçeveler birbirine binmesin, menü nefes alsın ===== */
+#app{width:min(100vw,calc((100dvh - 332px - max(env(safe-area-inset-top,0px),10px) - env(safe-area-inset-bottom,0px))*3/4))}
+#top,#mid,#ctl,html.br #top{width:min(100vw,480px);margin-left:calc(50% - min(50vw,240px));box-sizing:border-box}
+#top,html.br #top{padding:0 14px}
+#top{height:68px}
+#lv{gap:9px}#mrow{gap:9px}#lv .r1{gap:9px}
+#tb{gap:12px}
+#mid{height:64px;gap:11px;padding:0 14px}
+#cw{margin-top:12px}
+#ctl{height:172px;margin-top:14px;width:min(calc(100vw - 14px),466px);margin-left:calc(50% - min(50vw - 7px,233px));padding:0 20px}
+#sl{box-sizing:border-box;height:138px;box-shadow:0 0 0 3px #7a7298,0 0 0 5px var(--edge)}
+#reel{margin-bottom:9px}
+#wx span{display:none}#wx{padding:4px}
+.dot::after{top:-5px;right:-5px}
+html.br #app{width:min(100vw,calc((100dvh - 280px - max(env(safe-area-inset-top,0px),10px) - env(safe-area-inset-bottom,0px))*3/4))}
+html.br #top{height:56px}html.br #lv{gap:6px}html.br #tb{gap:10px}
+html.br #mid{height:54px;gap:10px}
+html.br #cw{margin-top:11px}
+html.br #ctl{height:142px;margin-top:13px}
+html.br #sl{height:116px}
+@media (max-width:374px){#tb,html.br #tb{gap:8px}#top,html.br #top{padding:0 9px}#mid{padding:0 9px;gap:9px}#lv .r1,#mrow{gap:6px}}
+#cw{background:none;margin:12px auto 0}html.br #cw{margin:11px auto 0}
+html.br #reel{width:98px;height:98px;font-size:15px}
+html.br #sl b{font-size:6px}
+@media (max-width:374px){#tb button{min-width:40px}#pm{padding:4px 3px}#xpb,html.br #xpb{width:46px}html.br #tb button{min-width:36px}#mrow{gap:5px}#money,html.br #money{font-size:8px}#gemb,html.br #gemb{font-size:7px;padding:2px 3px;gap:3px}#gemb .gpl{font-size:7px;padding:0 2px}}
+html.br #sl b:last-child{bottom:2px!important}
 </style>
 </head>
 <body>
@@ -460,7 +486,7 @@ function netVal(){return Math.max(1,Math.round(ECON[S.mapMax]*.12*(1+.15*S.net.l
 function collect(){netTick();const n=fl(S.net.f);if(n<1)return;S.m+=n*netVal();S.net.f-=n;beep(880,.12,'triangle');toast=I18X("Ağdan {1} altın topladın",[n*netVal()]);toastT=3;save();ui()}
 // ---- çizim ve oyun
 let K=4;
-function rs(){const dpr=window.devicePixelRatio||1,avail=$('app').clientWidth;K=Math.max(1,fl(avail*dpr/W));cv.width=W*K;cv.height=H*K;cv.style.width=(W*K/dpr)+'px';cv.style.height=(H*K/dpr)+'px'}
+function rs(){const dpr=window.devicePixelRatio||1,avail=$('app').clientWidth;K=Math.max(1,fl(avail*dpr/W));cv.width=W*K;cv.height=H*K;cv.style.width=(W*K/dpr)+'px';cv.style.height=(H*K/dpr)+'px';$('cw').style.width=cv.style.width}
 addEventListener('resize',rs);rs();
 let lowT=0,titleOn=false,fvP=0,pPrev=0;function fishTh(){return Math.max(-.85,Math.min(.85,fvP*5))+Math.sin(clock*8)*.1*Math.min(1,ten)}
 let fhPrev=false,st='idle',t=0,wt=0,f=null,prog=0,ten=0,thr=0,nthr=1,hold=false,msg='',clock=0,step=3,lastLbl='',hintS='',msgS='',hintFight='',pend=null,resT=1.6,snapT=0,loose=false,tilt=0,biteT=1.5,bendS=0,hT=0,bossNext=false,tf=0;

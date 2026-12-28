@@ -1,8 +1,15 @@
 name: Play AAB (release)
 
+# versionCode artınca (build.gradle.kts değişince) imzalı AAB derlenir
 on:
   push:
-    tags: ['v*']
+    branches: [android-app]
+    paths:
+      - 'Fishunt-Android/app/build.gradle.kts'
+      - '.github/workflows/release.yml'
+
+permissions:
+  contents: read
 
 jobs:
   bundle:
@@ -34,6 +41,14 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle bundleRelease --no-daemon --stacktrace
+
+      - name: İmzayı doğrula
+        run: |
+          F=$(ls Fishunt-Android/app/build/outputs/bundle/release/*.aab)
+          jarsigner -verify "$F" | tee /tmp/v.txt
+          grep -q 'jar verified' /tmp/v.txt
+          keytool -printcert -jarfile "$F" | grep -E 'Owner|SHA1|SHA256:' 
+          ls -la "$F"
 
       - uses: actions/upload-artifact@v4
         with:

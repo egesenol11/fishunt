@@ -34,5 +34,5 @@ Play Console'da "Reklam kimliği" ve Veri güvenliği formunu reklam kullandığ
    `keytool -genkeypair -v -keystore fishunt-upload.jks -alias fishunt -keyalg RSA -keysize 2048 -validity 10000`
    Dosyayı ve şifreyi güvenli yerde yedekle.
 2. GitHub > Settings > Secrets and variables > Actions: `KEYSTORE_BASE64` (dosyanın base64'ü: `base64 -w0 fishunt-upload.jks`), `KEYSTORE_PASSWORD`, `KEY_ALIAS` (fishunt), `KEY_PASSWORD`.
-3. `git tag v1.0.0 && git push origin v1.0.0` (android-app dalından) — Actions > "Play AAB (release)" çalışır. Çıkan `Fishunt-release-aab` dosyasını Play Console'a yükle (Play App Signing açık olsun).
+3. `app/build.gradle.kts` içindeki `versionCode` değerini artırıp android-app dalına gönder: Actions > "Play AAB (release)" kendiliğinden çalışır. Çıkan `Fishunt-release-aab` dosyasını Play Console'a yükle (Play App Signing açık olsun).
 4. Her yeni sürümde `app/build.gradle.kts` içinde `versionCode` değerini artır.

@@ -32,8 +32,8 @@ android {
         applicationId = "com.fishunt.game"   // Play'e yüklemeden ÖNCE kalıcı olarak seç, sonra değiştirilemez
         minSdk = 26
         targetSdk = 36                       // Google Play: 31 Ağustos 2026'dan beri API 36 şart
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     buildTypes {

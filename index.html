@@ -1285,8 +1285,8 @@ let sIt=null;
 function surp(){
   if((S.arm&&(S.bb[S.map]||0)>0)||S.stat.c<5)return false;
   if(!S.su)S.su={n:0,l:0,b:0};S.su.n++;if(S.su.n<5||Math.random()>=.12)return false;
-  S.su.n=0;qEv('hook');const r=Math.random(),E=ECON[Math.min(S.mapMax,4)];let k,m;
-  if(r<.42&&S.su.l<LET.length){k='mek';S.su.l++;S.m+=E*3;m=I18X("ŞİŞEDE MEKTUP {1}/{2}\n+{3} 🪙",[S.su.l,LET.length,E*3]);if(S.su.l==LET.length){S.gem=(S.gem|0)+15;m+='\nHikâye tamamlandı: +15 💎'}}
+  S.su.n=0;const r=Math.random();if(r<.42&&S.su.l>=LET.length)return false;qEv('hook');const E=ECON[Math.min(S.mapMax,4)];let k,m;
+  if(r<.42){k='mek';S.su.l++;S.m+=E*3;m=I18X("ŞİŞEDE MEKTUP {1}/{2}\n+{3} 🪙",[S.su.l,LET.length,E*3]);if(S.su.l==LET.length){S.gem=(S.gem|0)+15;m+='\nHikâye tamamlandı: +15 💎'}}
   else if(r<.75){k='san';m=I18X("HAZİNE SANDIĞI!\n{1}",[chestGive()])}
   else{k='ciz';S.su.b++;S.m+=E;m=I18X("Eski bir çizme!\nİçinden +{1} 🪙 çıktı",[E])}
   sIt={k:k,t:0,i:S.su.l-1};catHT=1.6;FP=[];for(let i=0;i<22;i++)fxP(60+(Math.random()-.5)*12,90,(Math.random()-.5)*50,-(18+Math.random()*34),.9,i%2?'#ffffff':'#bfe0ff',i%3?.5:1,95);
